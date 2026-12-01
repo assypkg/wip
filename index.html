@@ -5816,7 +5816,7 @@
         const linePreview=document.getElementById("fgLineJoPreview");
         if(linePreview){
           linePreview.textContent=lineJoData.rows.length
-            ?lineJoData.rows.length+" baris • "+validJobs.length+" JO • "+formatNum(totalBox)+" BOX • "+formatNum(totalPcs)+" PCS"+(lineJoData.errors.length?" • "+lineJoData.errors.length+" hal perlu diperiksa":"")
+            ?lineJoData.rows.length+" baris • "+validJobs.length+" JO • "+formatNum(totalBox)+" BOX • "+formatNum(totalPcs)+" PCS • Total target "+formatNum(Object.values(lineJoData.settings||{}).reduce((sum,item)=>sum+(Number(item.target)||0),0))+" PCS"+(lineJoData.errors.length?" • "+lineJoData.errors.length+" hal perlu diperiksa":"")
             :"Belum ada rincian. Tambahkan baris untuk setiap hasil produksi.";
         }
       }else if(breakdown){
