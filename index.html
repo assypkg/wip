@@ -1616,6 +1616,48 @@
       border-color:#D9E2E7!important; border-radius:9px!important; box-shadow:0 1px 2px rgba(35,53,68,.025);
     }
     #fgInputCard #fgSecondJoPanel { margin-top:13px; border-color:#D6E0E5; border-radius:10px; background:#F7F9FA; }
+    #fgInputCard.fg-line-jo-mode .form-row-responsive > div:nth-child(6),
+    #fgInputCard.fg-line-jo-mode #fgSecondJoPanel,
+    #fgInputCard.fg-line-jo-mode #fgLegacyBoxAField,
+    #fgInputCard.fg-line-jo-mode #fgLegacyBoxBField,
+    #fgInputCard.fg-line-jo-mode #fgLegacyRecehAField,
+    #fgInputCard.fg-line-jo-mode #fgLegacyRecehBField,
+    #fgInputCard.fg-line-jo-mode #fgLineSplitMount1 { display:none!important; }
+    #fgInputCard .fg-line-jo-row {
+      display:grid;
+      grid-template-columns:72px minmax(100px,1fr) minmax(130px,1.2fr) 110px minmax(90px,.8fr) auto;
+      gap:7px;
+      align-items:end;
+      padding:10px;
+      border:1px solid #d8e3e9;
+      border-radius:9px;
+      background:#fff;
+    }
+    #fgInputCard .fg-line-jo-row label {
+      display:block;
+      font-size:.65rem;
+      line-height:1.3;
+      min-height:2em;
+      margin-bottom:4px;
+    }
+    #fgInputCard .fg-line-jo-row input,
+    #fgInputCard .fg-line-jo-row select {
+      width:100%;
+      min-width:0;
+      min-height:40px;
+      padding:8px 9px;
+      font-size:.76rem;
+    }
+    #fgInputCard .fg-line-jo-row .fg-line-jo-delete {
+      min-height:40px;
+      padding:7px 9px;
+      white-space:nowrap;
+    }
+    #fgInputCard.fg-line-jo-mode #fgLineJoOptionCard { border-color:#8bb9a0!important; background:#f1f8f3!important; }
+    @media(max-width:680px) {
+      #fgInputCard .fg-line-jo-row { grid-template-columns:repeat(2,minmax(0,1fr)); gap:8px; }
+      #fgInputCard .fg-line-jo-row .fg-line-jo-delete { grid-column:1/-1; width:100%; }
+    }
     #fgInputCard #fgSecondJoPanel > summary { min-height:46px; padding:12px 13px; font-size:.78rem; letter-spacing:0; }
     #fgInputCard .fg-second-jo-body { padding:13px; background:#FFFFFF; }
     #fgInputCard .fg-second-jo-help { line-height:1.5; }
@@ -2662,16 +2704,6 @@
           <button type="button" class="btn btn-danger" onclick="batalEditFg()">Batal Edit</button>
         </div>
 
-        <!-- PRESET INPUT: 1 KEPALA LINE, 2 LINE, 2 JOB ORDER -->
-        <div id="fgPresetTwoLineTwoJo" style="display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;padding:11px 12px;margin:0 0 12px;border:1px solid #cbded2;border-radius:10px;background:#f3f8f4;">
-          <div style="min-width:0;flex:1;">
-            <div style="font-size:.76rem;font-weight:850;color:var(--navy);">Skema Input Produksi</div>
-            <div style="font-size:.69rem;color:var(--text-muted);margin-top:3px;">1 kepala line • 2 line produksi (L01/L02) • 2 Job Order dalam satu produk.</div>
-            <div id="fgPresetTwoLineTwoJoStatus" style="display:none;font-size:.68rem;font-weight:750;color:#277052;margin-top:5px;"></div>
-          </div>
-          <button type="button" class="btn btn-outline" id="btnSiapkanTwoLineTwoJo" style="white-space:nowrap;padding:8px 11px;font-size:.7rem;" onclick="siapkanModeSatuLeaderDuaLineDuaJo()">＋ Siapkan Input</button>
-        </div>
-
         <!-- HEADER LAPORAN FINISH GOOD: TANGGAL, SHIFT, PLANT -->
         <div class="meta-grid">
           <div>
@@ -2899,6 +2931,28 @@
             </details>
           </div>
         </details>
+
+        <!-- RINCIAN HASIL PER LINE DAN JOB ORDER (OPSIONAL) -->
+        <div id="fgLineJoOptionCard" style="margin-top:12px;border:1px solid var(--border);border-radius:10px;padding:12px;background:#f8fafc;">
+          <label style="display:flex;align-items:flex-start;gap:9px;margin:0;font-weight:850;color:var(--navy);">
+            <input type="checkbox" id="fgLineJoModeToggle" style="width:18px;min-height:18px;margin:2px 0 0;flex:0 0 auto;" onchange="toggleModeRincianLineJoFg(this.checked)" />
+            <span>Gunakan rincian hasil per Line &amp; Job Order (Opsional)</span>
+          </label>
+          <div style="font-size:.7rem;color:var(--text-muted);line-height:1.5;margin:6px 0 9px 27px;">
+            Aktifkan bila satu kepala line menangani beberapa line dan satu Lot dapat berisi hasil dari JO yang berbeda. Mode input FG biasa tetap digunakan bila opsi ini tidak dicentang.
+          </div>
+          <div id="fgLineJoInputArea" style="display:none;">
+            <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;margin:9px 0;">
+              <div style="font-size:.74rem;font-weight:850;color:var(--navy);">RINCIAN BARIS HASIL</div>
+              <button type="button" class="btn btn-outline" style="padding:7px 10px;font-size:.7rem;" onclick="tambahRincianLineJoFg()">＋ Tambah Baris</button>
+            </div>
+            <datalist id="fgLineJoJobOrderOptions"></datalist>
+            <div id="fgLineJoRowsContainer" style="display:grid;gap:9px;"></div>
+            <div id="fgLineJoPreview" style="margin-top:10px;padding:9px 10px;border:1px solid #cfe0d5;border-radius:8px;background:#f0f7f2;font-size:.72rem;line-height:1.55;color:#315c46;">
+              Isi Lot, nama line, nomor JO, dan jumlah untuk melihat total rincian.
+            </div>
+          </div>
+        </div>
 
         <button type="button" id="btnSubmitFg" class="btn btn-emerald" style="margin-top:12px;" onclick="simpanItemFg()">
           ✅ TAMBAHKAN KE LAPORAN FINISH GOOD
@@ -3785,6 +3839,8 @@
     let fgTargetTouched = false;
     let fgPcsPerBoxAutoFilled = false;
     let fgLastSelectedProductName = "";
+    let fgLineJoModeEnabled = false;
+    let fgLineJoRows = [];
     let wipEditPlaceholder = null;
     let fgEditPlaceholder = null;
     let fgWaPreviewPlaceholder = null;
@@ -4055,6 +4111,8 @@
             fgManpowerStandard: document.getElementById("fgManpowerStandard")?.value || "",
             fgManpowerActual: document.getElementById("fgManpowerActual")?.value || "",
             fgLineSplitDraft: ambilDraftPembagianLineFg(),
+            fgLineJoModeEnabled: !!document.getElementById("fgLineJoModeToggle")?.checked,
+            fgLineJoRows: fgLineJoRows.map(row=>({...row})),
             fgProductName: document.getElementById("fgProductName")?.value || "",
             fgLastSelectedProductName: fgLastSelectedProductName || "",
             fgJobOrder: document.getElementById("fgJobOrder")?.value || "",
@@ -4175,6 +4233,22 @@
         if (f.fgManpowerStandard !== undefined) document.getElementById("fgManpowerStandard").value = f.fgManpowerStandard;
         if (f.fgManpowerActual !== undefined) document.getElementById("fgManpowerActual").value = f.fgManpowerActual;
         if (f.fgLineSplitDraft) pulihkanDraftPembagianLineFg(f.fgLineSplitDraft);
+        if (Array.isArray(f.fgLineJoRows)) fgLineJoRows=f.fgLineJoRows.map(row=>({
+          lot:row?.lot==="B"?"B":"A",
+          line:String(row?.line||""),
+          jobOrder:String(row?.jobOrder||""),
+          type:row?.type==="receh"?"receh":"normal",
+          quantity:String(row?.quantity||"")
+        }));
+        if (f.fgLineJoModeEnabled !== undefined) {
+          fgLineJoModeEnabled=!!f.fgLineJoModeEnabled;
+          const toggle=document.getElementById("fgLineJoModeToggle");
+          if(toggle)toggle.checked=fgLineJoModeEnabled;
+          document.getElementById("fgInputCard")?.classList.toggle("fg-line-jo-mode",fgLineJoModeEnabled);
+          const area=document.getElementById("fgLineJoInputArea");
+          if(area)area.style.display=fgLineJoModeEnabled?"block":"none";
+          renderRincianLineJoFg();
+        }
         if (f.fgProductName !== undefined || f.fgJobOrder !== undefined) {
           document.getElementById("fgProductName").value = f.fgProductName || "";
           fgLastSelectedProductName = f.fgProductName || "";
@@ -5412,37 +5486,136 @@
       hitungPreviewFg();
       simpanDraftLokal();
     }
-    function siapkanModeSatuLeaderDuaLineDuaJo(){
-      // Gunakan satu field Leader yang sudah tersedia di form Finish Good.
-      // JO 2 dibuka, sedangkan JO 1 dan JO 2 masing-masing memakai pembagian L01/L02.
-      const secondJoPanel=document.getElementById("fgSecondJoPanel");
-      if(secondJoPanel)secondJoPanel.open=true;
+    function escapeHtmlLineJoFg(value){
+      return String(value??"").replace(/[&<>"']/g,char=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[char]));
+    }
 
-      [1,2].forEach(index=>{
-        const check=document.getElementById("fgLineSplitEnabled"+suffixPembagianLineFg(index));
-        if(check&&!check.checked){
-          // Migrasikan input Lot A/B lama ke Line 1 sebelum mode pembagian diaktifkan.
-          // Fungsi ini tidak mengubah nilai yang sudah ada pada kolom pembagian line.
-          check.checked=true;
-          salinInputLamaKePembagianLineFg(index);
-        }
-
-        const line1=document.getElementById(idNamaLineFg(index,"L01"));
-        const line2=document.getElementById(idNamaLineFg(index,"L02"));
-        if(line1&&!String(line1.value||"").trim())line1.value="L01";
-        if(line2&&!String(line2.value||"").trim())line2.value="L02";
-        terapkanTampilanPembagianLineFg(index);
-      });
-
-      const status=document.getElementById("fgPresetTwoLineTwoJoStatus");
-      if(status){
-        status.textContent="Skema siap: isi 1 nama kepala line, 1 produk, JO 1 dan JO 2. Setiap JO memiliki hasil Lot A/B untuk L01 dan L02.";
-        status.style.display="block";
-      }
-      const button=document.getElementById("btnSiapkanTwoLineTwoJo");
-      if(button)button.textContent="✓ Skema Siap";
+    function toggleModeRincianLineJoFg(enabled){
+      fgLineJoModeEnabled=!!enabled;
+      const card=document.getElementById("fgInputCard");
+      const area=document.getElementById("fgLineJoInputArea");
+      if(card)card.classList.toggle("fg-line-jo-mode",fgLineJoModeEnabled);
+      if(area)area.style.display=fgLineJoModeEnabled?"block":"none";
+      if(fgLineJoModeEnabled&&!fgLineJoRows.length)fgLineJoRows=[{lot:"A",line:"",jobOrder:"",type:"normal",quantity:""}];
+      renderRincianLineJoFg();
       hitungPreviewFg();
       simpanDraftLokal();
+    }
+
+    function tambahRincianLineJoFg(){
+      fgLineJoRows.push({lot:"A",line:"",jobOrder:"",type:"normal",quantity:""});
+      renderRincianLineJoFg();
+      simpanDraftLokal();
+      const inputs=document.querySelectorAll("#fgLineJoRowsContainer .fg-line-jo-line");
+      inputs[inputs.length-1]?.focus();
+    }
+
+    function hapusRincianLineJoFg(index){
+      if(index<0||index>=fgLineJoRows.length)return;
+      fgLineJoRows.splice(index,1);
+      renderRincianLineJoFg();
+      hitungPreviewFg();
+      simpanDraftLokal();
+    }
+
+    function ubahRincianLineJoFg(index,field,value){
+      const row=fgLineJoRows[index];
+      if(!row)return;
+      if(field==="quantity"){
+        value=row.type==="receh"
+          ?String(value||"").replace(/[^0-9+]/g,"").replace(/\+{2,}/g,"+")
+          :String(value||"").replace(/[^0-9]/g,"");
+      }
+      row[field]=String(value??"");
+      if(field==="type"){
+        row.quantity="";
+        renderRincianLineJoFg();
+      }
+      hitungPreviewFg();
+      simpanDraftLokal();
+    }
+
+    function renderRincianLineJoFg(){
+      const container=document.getElementById("fgLineJoRowsContainer");
+      const datalist=document.getElementById("fgLineJoJobOrderOptions");
+      if(!container||!datalist)return;
+      const jobOptions=normalisasiMasterJobOrder(masterJobOrders);
+      datalist.innerHTML=jobOptions.map(jo=>'<option value="'+escapeHtmlLineJoFg(jo)+'"></option>').join("");
+      if(!fgLineJoRows.length){
+        container.innerHTML='<div style="padding:10px;text-align:center;border:1px dashed #cbd5e1;border-radius:8px;color:var(--text-muted);font-size:.7rem;">Belum ada rincian. Tekan Tambah Baris untuk mulai.</div>';
+        return;
+      }
+      container.innerHTML=fgLineJoRows.map((row,index)=>{
+        const isReceh=row.type==="receh";
+        return '<div class="fg-line-jo-row">'+
+          '<div><label for="fgLineJoLot'+index+'">Lot</label><select id="fgLineJoLot'+index+'" onchange="ubahRincianLineJoFg('+index+',\'lot\',this.value)"><option value="A" '+(row.lot==="A"?"selected":"")+'>A</option><option value="B" '+(row.lot==="B"?"selected":"")+'>B</option></select></div>'+
+          '<div><label for="fgLineJoLine'+index+'">Nama Line</label><input class="fg-line-jo-line" type="text" id="fgLineJoLine'+index+'" value="'+escapeHtmlLineJoFg(row.line)+'" placeholder="CR01" oninput="ubahRincianLineJoFg('+index+',\'line\',this.value)" /></div>'+
+          '<div><label for="fgLineJoJob'+index+'">Nomor JO</label><input type="text" id="fgLineJoJob'+index+'" list="fgLineJoJobOrderOptions" value="'+escapeHtmlLineJoFg(row.jobOrder)+'" placeholder="JD26-0000" oninput="ubahRincianLineJoFg('+index+',\'jobOrder\',this.value)" /></div>'+
+          '<div><label for="fgLineJoType'+index+'">Jenis Hasil</label><select id="fgLineJoType'+index+'" onchange="ubahRincianLineJoFg('+index+',\'type\',this.value)"><option value="normal" '+(!isReceh?"selected":"")+'>Box normal</option><option value="receh" '+(isReceh?"selected":"")+'>Receh</option></select></div>'+
+          '<div><label for="fgLineJoQty'+index+'">'+(isReceh?"Qty receh (PCS)":"Jumlah Box")+'</label><input type="text" inputmode="numeric" id="fgLineJoQty'+index+'" value="'+escapeHtmlLineJoFg(row.quantity)+'" placeholder="'+(isReceh?"300+250":"Contoh: 7")+'" oninput="ubahRincianLineJoFg('+index+',\'quantity\',this.value)" />'+(isReceh?'<small style="font-size:.6rem;color:var(--text-muted);">Pisahkan beberapa receh dengan +</small>':'')+'</div>'+
+          '<button type="button" class="btn btn-danger fg-line-jo-delete" onclick="hapusRincianLineJoFg('+index+')">Hapus</button>'+
+        '</div>';
+      }).join("");
+    }
+
+    function ambilDataRincianLineJoFg(pcsPerBox){
+      const errors=[];
+      const normalized=[];
+      const jobMap=new Map();
+      let normalBox=0,recehBox=0,totalPcs=0;
+      fgLineJoRows.forEach((source,index)=>{
+        const lot=String(source.lot||"").trim().toUpperCase();
+        const line=String(source.line||"").trim().toUpperCase();
+        const jobOrder=String(source.jobOrder||"").trim().toUpperCase().replace(/\s+/g,"");
+        const type=source.type==="receh"?"receh":"normal";
+        const quantity=String(source.quantity||"").trim();
+        const rowNumber=index+1;
+        if(!["A","B"].includes(lot))errors.push("Baris "+rowNumber+": pilih Lot A atau B.");
+        if(!line)errors.push("Baris "+rowNumber+": nama line wajib diisi.");
+        if(!jobOrder)errors.push("Baris "+rowNumber+": nomor JO wajib diisi.");
+        if(!quantity){errors.push("Baris "+rowNumber+": jumlah hasil wajib diisi.");return;}
+        let qtyValues=[];
+        if(type==="normal"){
+          if(!/^[0-9]+$/.test(quantity)||!Number.isSafeInteger(Number(quantity))||Number(quantity)<=0){
+            errors.push("Baris "+rowNumber+": jumlah box harus bilangan bulat lebih dari 0.");return;
+          }
+          if(!(Number(pcsPerBox)>0))errors.push("Isi Per Box (@) wajib diisi untuk baris box normal.");
+          normalBox+=Number(quantity);
+          totalPcs+=Number(quantity)*(Number(pcsPerBox)||0);
+        }else{
+          if(!/^[0-9]+(?:\+[0-9]+)*$/.test(quantity)){
+            errors.push("Baris "+rowNumber+": format qty receh tidak valid. Gunakan contoh 300 atau 300+250.");return;
+          }
+          qtyValues=quantity.split("+").map(Number);
+          if(qtyValues.some(value=>!Number.isSafeInteger(value)||value<=0)){
+            errors.push("Baris "+rowNumber+": setiap qty receh harus lebih besar dari 0.");return;
+          }
+          recehBox+=qtyValues.length;
+          totalPcs+=qtyValues.reduce((sum,value)=>sum+value,0);
+        }
+        if(!lot||!line||!jobOrder)return;
+        normalized.push({lot,line,jobOrder,type,quantity,boxCount:type==="normal"?Number(quantity):qtyValues.length,pcs:type==="normal"?Number(quantity)*(Number(pcsPerBox)||0):qtyValues.reduce((sum,value)=>sum+value,0)});
+        if(!jobMap.has(jobOrder))jobMap.set(jobOrder,{jobOrder,boxA:0,boxB:0,recehABoxes:[],recehBBoxes:[]});
+        const job=jobMap.get(jobOrder);
+        if(type==="normal"){
+          if(lot==="A")job.boxA+=Number(quantity);else job.boxB+=Number(quantity);
+        }else if(lot==="A")job.recehABoxes.push(...qtyValues);
+        else job.recehBBoxes.push(...qtyValues);
+      });
+      const jobs=[...jobMap.values()].map(job=>hitungDataHasilJoFg(job.jobOrder,job.boxA,job.boxB,job.recehABoxes,job.recehBBoxes,pcsPerBox));
+      return {rows:normalized,jobs,totalBox:normalBox+recehBox,totalPcs,errors};
+    }
+
+    function resetModeRincianLineJoFg(){
+      fgLineJoModeEnabled=false;
+      fgLineJoRows=[];
+      const toggle=document.getElementById("fgLineJoModeToggle");
+      if(toggle)toggle.checked=false;
+      const card=document.getElementById("fgInputCard");
+      if(card)card.classList.remove("fg-line-jo-mode");
+      const area=document.getElementById("fgLineJoInputArea");
+      if(area)area.style.display="none";
+      renderRincianLineJoFg();
     }
 
     function onFgLineSplitInput(index){hitungPreviewFg();simpanDraftLokal();}
@@ -5517,26 +5690,38 @@
     }
 
     function hitungPreviewFg() {
-      const jobs=ambilInputJobOrdersFg();
-      const first=jobs[0];
-      const validJobs=jobs.filter((jo,index)=>index===0||jo.jobOrder||jo.totalBox>0);
-      const totalBox=validJobs.reduce((sum,jo)=>sum+jo.totalBox,0);
-      const totalPcs=validJobs.reduce((sum,jo)=>sum+jo.totalPcs,0);
+      const lineJoData=fgLineJoModeEnabled?ambilDataRincianLineJoFg(Number(document.getElementById("fgPcsPerBox")?.value||0)):null;
+      const jobs=lineJoData?lineJoData.jobs:ambilInputJobOrdersFg();
+      const validJobs=jobs.filter(jo=>jo.jobOrder||jo.totalBox>0);
+      const totalBox=lineJoData?lineJoData.totalBox:validJobs.reduce((sum,jo)=>sum+jo.totalBox,0);
+      const totalPcs=lineJoData?lineJoData.totalPcs:validJobs.reduce((sum,jo)=>sum+jo.totalPcs,0);
       const lines=[];
       validJobs.forEach((jo,index)=>{
         lines.push("JO "+(index+1)+": "+(jo.jobOrder||"Nomor JO belum diisi")+" • "+formatNum(jo.totalBox)+" BOX • "+formatNum(jo.totalPcs)+" PCS");
       });
-      document.getElementById("fgBreakdownPreview").innerHTML =
-        "A : <b>"+formatNum(first.boxA)+" BOX @"+formatNum(first.pcsPerBox)+" = "+formatNum(first.pcsA)+" PCS</b> &nbsp;|&nbsp; B : <b>"+formatNum(first.boxB)+" BOX @"+formatNum(first.pcsPerBox)+" = "+formatNum(first.pcsB)+" PCS</b>" +
-        (first.recehABoxes.length?"<br>RECEH A : <b>"+first.recehABoxes.length+" BOX ("+first.recehABoxes.map(formatNum).join(" + ")+") = "+formatNum(first.pcsRecehA)+" PCS</b>":"")+
-        (first.recehBBoxes.length?"<br>RECEH B : <b>"+first.recehBBoxes.length+" BOX ("+first.recehBBoxes.map(formatNum).join(" + ")+") = "+formatNum(first.pcsRecehB)+" PCS</b>":"");
+      const breakdown=document.getElementById("fgBreakdownPreview");
+      if(lineJoData){
+        if(breakdown)breakdown.textContent="Rincian hasil dicatat per Lot, Line, dan JO.";
+        const linePreview=document.getElementById("fgLineJoPreview");
+        if(linePreview){
+          linePreview.textContent=lineJoData.rows.length
+            ?lineJoData.rows.length+" baris • "+validJobs.length+" JO • "+formatNum(totalBox)+" BOX • "+formatNum(totalPcs)+" PCS"+(lineJoData.errors.length?" • "+lineJoData.errors.length+" hal perlu diperiksa":"")
+            :"Belum ada rincian. Tambahkan baris untuk setiap hasil produksi.";
+        }
+      }else if(breakdown){
+        const first=validJobs[0]||hitungDataHasilJoFg("",0,0,[],[],Number(document.getElementById("fgPcsPerBox")?.value||0));
+        breakdown.innerHTML =
+          "A : <b>"+formatNum(first.boxA)+" BOX @"+formatNum(first.pcsPerBox)+" = "+formatNum(first.pcsA)+" PCS</b> &nbsp;|&nbsp; B : <b>"+formatNum(first.boxB)+" BOX @"+formatNum(first.pcsPerBox)+" = "+formatNum(first.pcsB)+" PCS</b>" +
+          (first.recehABoxes.length?"<br>RECEH A : <b>"+first.recehABoxes.length+" BOX ("+first.recehABoxes.map(formatNum).join(" + ")+") = "+formatNum(first.pcsRecehA)+" PCS</b>":"")+
+          (first.recehBBoxes.length?"<br>RECEH B : <b>"+first.recehBBoxes.length+" BOX ("+first.recehBBoxes.map(formatNum).join(" + ")+") = "+formatNum(first.pcsRecehB)+" PCS</b>":"");
+      }
       [2,3,4].forEach(index=>{
         const box=document.getElementById("fgJo"+index+"BreakdownPreview");
         if(box)box.textContent=lines[index-1]||"Hasil JO "+index+" akan tampil setelah diisi.";
       });
-      document.getElementById("fgLiveTotalPreview").textContent=
-        "TOTAL FG : "+formatNum(totalBox)+" BOX = "+formatNum(totalPcs)+" PCS";
-      return {jobs:validJobs,totalBox,totalPcs};
+      const live=document.getElementById("fgLiveTotalPreview");
+      if(live)live.textContent="TOTAL FG : "+formatNum(totalBox)+" BOX = "+formatNum(totalPcs)+" PCS";
+      return {jobs:validJobs,totalBox,totalPcs,lineJoData};
     }
 
         function copySpekFgTerakhir() {
@@ -5602,20 +5787,28 @@
       const targetManpowerCalculated=manpower.enabled&&targetBeforeManpower!==null
         ?Math.round(targetBeforeManpower*manpower.actualOperators/manpower.standardOperators):null;
       const pcsPerBox=Number(document.getElementById("fgPcsPerBox").value)||0;
-      const jobs=ambilInputJobOrdersFg();
-      const rawReceh=[1,2,3,4].map((index,jobIndex)=>{
+      const lineJoMode=fgLineJoModeEnabled&&!!document.getElementById("fgLineJoModeToggle")?.checked;
+      const lineJoData=lineJoMode?ambilDataRincianLineJoFg(pcsPerBox):null;
+      const jobs=lineJoMode?lineJoData.jobs:ambilInputJobOrdersFg();
+      const rawReceh=lineJoMode?[]:[1,2,3,4].map((index,jobIndex)=>{
         const suffix=index===1?"":String(index);
         if(jobs[jobIndex]?.lineSplitEnabled)return [];
         return ["RecehAQty","RecehBQty"].map(kind=>String(document.getElementById("fg"+kind+suffix)?.value||"").trim());
       }).flat();
-      const splitErrors=jobs.flatMap((job,index)=>(job.lineSplitErrors||[]).map(error=>"JO "+(index+1)+": "+error));
+      const splitErrors=lineJoMode?[]:jobs.flatMap((job,index)=>(job.lineSplitErrors||[]).map(error=>"JO "+(index+1)+": "+error));
       const recehInvalid=rawReceh.some(value=>value&&(value.split("+").some(part=>!/^[0-9]+$/.test(part.trim()))||parseRecehFg(value).length===0));
+      if(lineJoMode){
+        if(!lineJoData.rows.length){alert("Tambahkan minimal satu baris hasil per Line dan JO.");return;}
+        if(lineJoData.errors.length){alert("Periksa rincian hasil per Line dan JO:\\n"+lineJoData.errors.join("\\n"));return;}
+      }
       if(splitErrors.length){
         alert("Periksa pembagian hasil per line:\\n"+splitErrors.join("\\n"));
         return;
       }
-      if(!leader||!productName||!jobs[0].jobOrder){
-        alert("Mohon isi Nama Leader/Operator, Nama Produk, dan Nomor JO pertama.");
+      if(!leader||!productName||!jobs.length||!jobs[0].jobOrder){
+        alert(lineJoMode
+          ?"Mohon isi Nama Leader/Operator dan Nama Produk, lalu lengkapi nomor JO pada setiap rincian."
+          :"Mohon isi Nama Leader/Operator, Nama Produk, dan Nomor JO pertama.");
         return;
       }
       if(fgLastSelectedProductName&&kunciNamaMasterProdukFg(fgLastSelectedProductName)!==kunciNamaMasterProdukFg(productName)){
@@ -5674,6 +5867,8 @@
           : (existingLeaderSegments.length+1),
         leader,productName,jobOrder:usedJobs[0].jobOrder,productJo,
         jobOrders:usedJobs,
+        lineJoModeEnabled:lineJoMode,
+        lineJoRows:lineJoMode?lineJoData.rows:[],
         note,gapNote,duration,target,pcsPerBox,
         targetMode,targetMasterFactor,targetStandard8h,
         breakMinutes,overtimeBreakMinutes,
@@ -5713,6 +5908,7 @@
       ["fgBoxA","fgBoxB","fgRecehAQty","fgRecehBQty"].forEach(id=>document.getElementById(id).value="");
       document.getElementById("btnSubmitFg").textContent="✅ TAMBAHKAN KE LAPORAN FINISH GOOD";
       document.getElementById("btnSubmitFg").style.background="var(--emerald)";
+      resetModeRincianLineJoFg();
       if(formWasInModal)tutupModalEditFgVisual();
       hitungPreviewFg();
       waFgManuallyEdited=false;
@@ -5759,6 +5955,22 @@
       document.getElementById("fgSecondJoPanel").open=jobs.length>1;
       document.getElementById("fgThirdJoPanel").open=jobs.length>2;
       document.getElementById("fgFourthJoPanel").open=jobs.length>3;
+      if(item.lineJoModeEnabled&&Array.isArray(item.lineJoRows)){
+        fgLineJoModeEnabled=true;
+        fgLineJoRows=item.lineJoRows.map(row=>({
+          lot:row?.lot==="B"?"B":"A",
+          line:String(row?.line||""),
+          jobOrder:String(row?.jobOrder||""),
+          type:row?.type==="receh"?"receh":"normal",
+          quantity:String(row?.quantity||"")
+        }));
+        const toggle=document.getElementById("fgLineJoModeToggle");
+        if(toggle)toggle.checked=true;
+        document.getElementById("fgInputCard")?.classList.add("fg-line-jo-mode");
+        const area=document.getElementById("fgLineJoInputArea");
+        if(area)area.style.display="block";
+        renderRincianLineJoFg();
+      }else resetModeRincianLineJoFg();
       hitungPreviewFg();
       document.getElementById("fgInputCard").classList.add("editing-mode");
       document.getElementById("fgEditBanner").style.display="flex";
@@ -5797,6 +6009,7 @@
       btn.textContent="✅ TAMBAHKAN KE LAPORAN FINISH GOOD";
       btn.style.background="var(--emerald)";
       document.getElementById("fgEditModalTitle").textContent="➕ Input Finish Good";
+      resetModeRincianLineJoFg();
       tutupModalEditFgVisual();
       simpanDraftLokal();
     }
@@ -6057,6 +6270,8 @@
           jobOrder:first.jobOrder,
           productJo:name+" ("+jobs.map(job=>job.jobOrder).join(" dan ")+")",
           jobOrders:jobs,
+          lineJoModeEnabled:product.lineJoRows.length>0,
+          lineJoRows:product.lineJoRows,
           note:product.note||"",
           gapNote:product.gapNote||"",
           duration:product.duration||"",
@@ -6080,6 +6295,7 @@
           productName:parsed.productName,
           jobNames:parsed.jobNames,
           jobMap:new Map(),
+          lineJoRows:[],
           pcsPerBox:0,target:0,duration:"",note:"",gapNote:"",
           ensureJob:null,activeJob:"",activeLot:""
         };
@@ -6137,6 +6353,50 @@
           currentProduct.ensureJob(line);
           currentProduct.activeJob=line.toUpperCase();
           currentProduct.activeLot="";
+          continue;
+        }
+
+        const lineJoMatch=currentProduct.activeLot
+          ?line.match(/^(.+?)\s*:\s*(.+?)\s+([A-Z0-9]{2,12}-[A-Z0-9]{3,12})$/i)
+          :null;
+        if(lineJoMatch&&/\b(?:BOX|PCS)\b/i.test(lineJoMatch[2])){
+          const lineLabel=lineJoMatch[1].trim();
+          const jobName=lineJoMatch[3].trim().toUpperCase();
+          const body=lineJoMatch[2].trim();
+          const job=currentProduct.ensureJob(jobName);
+          const boxMatch=body.match(/([\d.,]+)\s*BOX\b/i);
+          const perBoxMatch=body.match(/@\s*([\d.,]+)/);
+          const totalMatch=body.match(/=\s*([\d.,]+)\s*PCS\b/i);
+          const boxCount=boxMatch?parseFgImportNumber(boxMatch[1]):0;
+          const isReceh=/\bRECEH\b/i.test(lineLabel);
+          if(perBoxMatch&&!currentProduct.pcsPerBox){
+            currentProduct.pcsPerBox=parseFgImportNumber(perBoxMatch[1]);
+          }
+          if(isReceh){
+            const detail=body.match(/\(([^)]*)\)/);
+            const quantities=detail?(detail[1].match(/[\d.,]+/g)||[]).map(parseFgImportNumber).filter(x=>x>0):[];
+            if(job){
+              if(currentProduct.activeLot==="A")job.recehABoxes.push(...quantities);
+              else job.recehBBoxes.push(...quantities);
+            }
+            currentProduct.lineJoRows.push({
+              lot:currentProduct.activeLot,
+              line:lineLabel.replace(/\s*RECEH\s*$/i,"").trim(),
+              jobOrder:jobName,type:"receh",
+              quantity:quantities.join("+"),boxCount:quantities.length,
+              pcs:quantities.reduce((sum,value)=>sum+value,0)
+            });
+          }else{
+            const pcs=totalMatch?parseFgImportNumber(totalMatch[1]):boxCount*(Number(currentProduct.pcsPerBox)||0);
+            if(job){
+              if(currentProduct.activeLot==="A")job.boxA+=boxCount;
+              else job.boxB+=boxCount;
+            }
+            currentProduct.lineJoRows.push({
+              lot:currentProduct.activeLot,line:lineLabel,jobOrder:jobName,
+              type:"normal",quantity:String(boxCount),boxCount,pcs
+            });
+          }
           continue;
         }
 
@@ -6374,10 +6634,20 @@
             const jobs=ambilRincianJobOrderFg(it);
             const joHtml=jobs.map((jo,joIndex)=>{
               const rows=[];
-              if(jo.boxA>0)rows.push("Lot A: "+formatNum(jo.boxA)+" BOX @"+formatNum(it.pcsPerBox)+" = "+formatNum(jo.pcsA)+" PCS");
-              if(jo.boxB>0)rows.push("Lot B: "+formatNum(jo.boxB)+" BOX @"+formatNum(it.pcsPerBox)+" = "+formatNum(jo.pcsB)+" PCS");
-              if(jo.recehABoxes.length)rows.push("Receh A: "+jo.recehABoxes.length+" BOX ("+jo.recehABoxes.map(formatNum).join(" + ")+") = "+formatNum(jo.pcsRecehA)+" PCS");
-              if(jo.recehBBoxes.length)rows.push("Receh B: "+jo.recehBBoxes.length+" BOX ("+jo.recehBBoxes.map(formatNum).join(" + ")+") = "+formatNum(jo.pcsRecehB)+" PCS");
+              if(it.lineJoModeEnabled&&Array.isArray(it.lineJoRows)){
+                it.lineJoRows.filter(row=>row.jobOrder===jo.jobOrder).forEach(row=>{
+                  const label=(row.lot==="B"?"Lot B":"Lot A")+" • "+row.line+(row.type==="receh"?" RECEH":"");
+                  const value=row.type==="receh"
+                    ?row.boxCount+" BOX ("+String(row.quantity||"").split("+").map(x=>formatNum(Number(x))).join(" + ")+") = "+formatNum(row.pcs)+" PCS"
+                    :formatNum(row.boxCount)+" BOX @"+formatNum(it.pcsPerBox)+" = "+formatNum(row.pcs)+" PCS";
+                  rows.push(label+": "+value);
+                });
+              }else{
+                if(jo.boxA>0)rows.push("Lot A: "+formatNum(jo.boxA)+" BOX @"+formatNum(it.pcsPerBox)+" = "+formatNum(jo.pcsA)+" PCS");
+                if(jo.boxB>0)rows.push("Lot B: "+formatNum(jo.boxB)+" BOX @"+formatNum(it.pcsPerBox)+" = "+formatNum(jo.pcsB)+" PCS");
+                if(jo.recehABoxes.length)rows.push("Receh A: "+jo.recehABoxes.length+" BOX ("+jo.recehABoxes.map(formatNum).join(" + ")+") = "+formatNum(jo.pcsRecehA)+" PCS");
+                if(jo.recehBBoxes.length)rows.push("Receh B: "+jo.recehBBoxes.length+" BOX ("+jo.recehBBoxes.map(formatNum).join(" + ")+") = "+formatNum(jo.pcsRecehB)+" PCS");
+              }
               return "<div style=\"margin-top:6px;padding:7px 8px;border:1px solid #e2e8f0;border-radius:8px;background:#f8fafc;\">" +
                 "<b style=\"color:var(--navy);font-size:.73rem;\">"+(joIndex+1)+". "+jo.jobOrder+"</b>"+
                 "<div style=\"font-size:.7rem;line-height:1.5;margin-top:3px;\">"+rows.join("<br>")+
@@ -6447,7 +6717,33 @@
           wa+="TARGET : "+formatNum(it.target)+"\n";
           wa+="HASIL\n";
 
-          if(jobs.length>1||multipleProducts){
+          if(it.lineJoModeEnabled&&Array.isArray(it.lineJoRows)){
+            const pct=Number(it.target)>0?(Number(it.totalPcs||0)/Number(it.target)*100):0;
+            const hasilRows=[];
+            ["A","B"].forEach(lot=>{
+              const lotRows=it.lineJoRows.filter(row=>row.lot===lot);
+              if(!lotRows.length)return;
+              hasilRows.push({label:lot,headerOnly:true});
+              lotRows.forEach(row=>{
+                const isReceh=row.type==="receh";
+                const label=String(row.line||"").trim()+(isReceh?" RECEH":"");
+                const quantityValues=isReceh?String(row.quantity||"").split("+").map(Number):[];
+                const value=isReceh
+                  ?row.boxCount+" BOX ("+quantityValues.map(formatNum).join(" + ")+") = "+formatNum(row.pcs)+" PCS"
+                  :formatNum(row.boxCount)+" BOX @"+formatNum(it.pcsPerBox)+" = "+formatNum(row.pcs)+" PCS";
+                hasilRows.push({label,value,suffix:"*"+row.jobOrder+"*"});
+              });
+            });
+            const normalBox=it.lineJoRows.filter(row=>row.type!=="receh").reduce((sum,row)=>sum+(Number(row.boxCount)||0),0);
+            const recehCount=it.lineJoRows.filter(row=>row.type==="receh").reduce((sum,row)=>sum+(Number(row.boxCount)||0),0);
+            const totalBox=normalBox+recehCount;
+            const totalBoxLabel=recehCount
+              ?formatNum(totalBox)+" BOX ("+formatNum(normalBox)+" BOX + "+formatNum(recehCount)+" RECEH)"
+              :formatNum(totalBox)+" BOX @"+formatNum(it.pcsPerBox);
+            hasilRows.push({label:"TOTAL",value:totalBoxLabel+" = "+formatNum(it.totalPcs)+" PCS | "+pct.toFixed(2)+"%",bold:true});
+            if(it.gapNote)hasilRows.push({label:"NOTE",value:it.gapNote,bold:true,noCode:true});
+            wa+=formatWhatsAppQtyRows(hasilRows)+"\n";
+          }else if(jobs.length>1||multipleProducts){
             const pct=Number(it.target)>0?(Number(it.totalPcs||0)/Number(it.target)*100):0;
             jobs.forEach((jo,jobIndex)=>{
               wa+="*"+jo.jobOrder+"*\n";
@@ -7244,7 +7540,8 @@
         // Baris NOTE dibuat tebal tanpa pembungkus backtick.
         if (row.noCode) return row.bold ? "*" + line + "*" : line;
         const code = "`" + line + "`";
-        return row.bold ? "*" + code + "*" : code;
+        const formatted=row.bold ? "*" + code + "*" : code;
+        return formatted+(row.suffix?" "+String(row.suffix).trim():"");
       }).join("\n");
     }
     function renderWipAll() {
