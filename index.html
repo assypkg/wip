@@ -5616,6 +5616,7 @@
       const area=document.getElementById("fgLineJoInputArea");
       if(area)area.style.display="none";
       renderRincianLineJoFg();
+      hitungPreviewFg();
     }
 
     function onFgLineSplitInput(index){hitungPreviewFg();simpanDraftLokal();}
@@ -6066,6 +6067,7 @@
       if(breakInput)breakInput.value="";
       document.querySelectorAll(".fg-break-preset").forEach(button=>button.classList.remove("selected"));
       kosongkanInputJobOrderTambahanFg();
+      resetModeRincianLineJoFg();
       document.getElementById("fgSecondJoPanel").open=false;
       document.getElementById("fgThirdJoPanel").open=false;
       document.getElementById("fgFourthJoPanel").open=false;
@@ -6101,6 +6103,7 @@
       if (!confirm("RESET ALL DATA FINISH GOOD?\n\nSemua daftar FG, input operator/hasil box, dan laporan WhatsApp FG akan dikosongkan. Data WIP, Master Katalog, riwayat Cloud, dan data SPA TIDAK dihapus.")) return;
       editingFgId = null; fgList = []; waFgManuallyEdited = false;
       fgLastSelectedProductName = "";
+      resetModeRincianLineJoFg();
       ["fgLeader", "fgProductName", "fgNote"].forEach(id => { const el = document.getElementById(id); if (el) el.value = ""; });
       resetPenyesuaianManpowerFg();
       kosongkanInputJobOrderTambahanFg();
@@ -6312,7 +6315,7 @@
         if(/^(sisa barang bagus wip|terima kasih)\b/i.test(line))break;
         if(/^[-_=━]{3,}$/.test(line))continue;
         if(/^LAPORAN HASIL PRODUKSI\b/i.test(line))continue;
-        if(/^(TOTAL FG|TOTAL SPA|TOTAL PRODUKSI KEPALA LINE)\s*:/i.test(line))continue;
+        if(/^(TOTAL\s*:|TOTAL FG|TOTAL SPA|TOTAL PRODUKSI KEPALA LINE)\s*:/i.test(line))continue;
 
         const leaderMatch=line.match(/^\d{1,2}[.)]\s+(.+?)\s*$/);
         if(leaderMatch){
