@@ -2779,7 +2779,14 @@
               value="Pakai lem shadowless UV glue"
               placeholder="Contoh: Pakai lem shadowless UV glue"
               oninput="simpanDraftLokal()"
+              aria-label="Catatan proses atau jenis lem"
             />
+            <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin-top:7px;" aria-label="Saran catatan proses dan lem">
+              <span style="font-size:.68rem;color:var(--text-muted);font-weight:700;margin-right:2px;">Saran cepat:</span>
+              <button type="button" class="btn btn-outline" style="padding:7px 10px;min-height:34px;font-size:.7rem;" onclick="pilihCatatanProsesFg('Lem Shadowless UV Glue')">Lem Shadowless UV Glue</button>
+              <button type="button" class="btn btn-outline" style="padding:7px 10px;min-height:34px;font-size:.7rem;" onclick="pilihCatatanProsesFg('Dymax 3099')">Dymax 3099</button>
+              <button type="button" class="btn btn-outline" style="padding:7px 10px;min-height:34px;font-size:.7rem;" onclick="pilihCatatanProsesFg('Dymax 3091')">Dymax 3091</button>
+            </div>
           </div>
           <div>
             <label>Catatan (Opsional)</label>
@@ -5278,6 +5285,14 @@
     /********************************************************************
      * 6. SHEET 2: LAPORAN FINISH GOOD (+ OTOMATIS GABUNG SISA WIP)
      ********************************************************************/
+    function pilihCatatanProsesFg(value) {
+      const input=document.getElementById("fgNote");
+      if(!input)return;
+      input.value=String(value||"");
+      input.focus();
+      simpanDraftLokal();
+    }
+
     function normalisasiJamLaporanFinishGood(raw) {
       const value=String(raw??"").trim().replace(/\s/g,"").replace(":",".");
       const match=value.match(/^(\d{1,2})\.(\d{2})$/);
