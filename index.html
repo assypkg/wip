@@ -6750,11 +6750,14 @@
               const rows=[];
               if(it.lineJoModeEnabled&&Array.isArray(it.lineJoRows)){
                 it.lineJoRows.filter(row=>row.jobOrder===jo.jobOrder).forEach(row=>{
-                  const label=(row.lot==="B"?"Lot B":"Lot A")+" • "+row.line+(row.type==="receh"?" RECEH":"");
-                  const value=row.type==="receh"
-                    ?row.boxCount+" BOX ("+String(row.quantity||"").split("+").map(x=>formatNum(Number(x))).join(" + ")+") = "+formatNum(row.pcs)+" PCS"
-                    :formatNum(row.boxCount)+" BOX @"+formatNum(it.pcsPerBox)+" = "+formatNum(row.pcs)+" PCS";
-                  rows.push(label+": "+value);
+                  const label=(row.lot==="B"?"Lot B":"Lot A")+" • "+row.line;
+                  const normal=Number(row.boxQty??(row.type==="normal"?row.quantity:0))||0;
+                  const recehText=String(row.recehQty??(row.type==="receh"?row.quantity:"")||"");
+                  const recehValues=recehText?recehText.split("+").map(Number).filter(x=>x>0):[];
+                  const parts=[];
+                  if(normal)parts.push(formatNum(normal)+" BOX @"+formatNum(it.pcsPerBox)+" = "+formatNum(normal*it.pcsPerBox)+" PCS");
+                  if(recehValues.length)parts.push(recehValues.length+" RECEH ("+recehValues.map(formatNum).join(" + ")+") = "+formatNum(recehValues.reduce((a,b)=>a+b,0))+" PCS");
+                  rows.push(label+": "+parts.join(" • "));
                 });
               }else{
                 if(jo.boxA>0)rows.push("Lot A: "+formatNum(jo.boxA)+" BOX @"+formatNum(it.pcsPerBox)+" = "+formatNum(jo.pcsA)+" PCS");
@@ -6824,36 +6827,45 @@
           if(multipleProducts)wa+="*SPA "+(productIndex+1)+": "+productHeader+"*\n";
           else wa+=productHeader+"\n";
           if(it.note)wa+="*"+it.note+"*\n";
-          wa+="DURASI  : "+it.duration+"\n";
-          if(it.manpowerAdjusted&&Number(it.manpowerActualOperators)>0){
-            wa+="NOTE: Pakai "+formatNum(it.manpowerActualOperators)+" operator\n";
+          if(it.lineJoModeEnabled&&it.lineJoSettings){
+            Object.values(it.lineJoSettings).forEach(setting=>{
+              wa+="DURASI "+setting.jobOrder+" : "+setting.duration+"\n";
+              wa+="TARGET "+setting.jobOrder+" : "+formatNum(setting.target)+" PCS\n";
+            });
+          }else{
+            wa+="DURASI  : "+it.duration+"\n";
+            if(it.manpowerAdjusted&&Number(it.manpowerActualOperators)>0){
+              wa+="NOTE: Pakai "+formatNum(it.manpowerActualOperators)+" operator\n";
+            }
+            wa+="TARGET : "+formatNum(it.target)+"\n";
           }
-          wa+="TARGET : "+formatNum(it.target)+"\n";
           wa+="HASIL\n";
 
           if(it.lineJoModeEnabled&&Array.isArray(it.lineJoRows)){
-            const pct=Number(it.target)>0?(Number(it.totalPcs||0)/Number(it.target)*100):0;
             const hasilRows=[];
             ["A","B"].forEach(lot=>{
               const lotRows=it.lineJoRows.filter(row=>row.lot===lot);
               if(!lotRows.length)return;
               hasilRows.push({label:lot,headerOnly:true});
               lotRows.forEach(row=>{
-                const isReceh=row.type==="receh";
-                const label=String(row.line||"").trim()+(isReceh?" RECEH":"");
-                const quantityValues=isReceh?String(row.quantity||"").split("+").map(Number):[];
-                const value=isReceh
-                  ?row.boxCount+" BOX ("+quantityValues.map(formatNum).join(" + ")+") = "+formatNum(row.pcs)+" PCS"
-                  :formatNum(row.boxCount)+" BOX @"+formatNum(it.pcsPerBox)+" = "+formatNum(row.pcs)+" PCS";
-                hasilRows.push({label,value,suffix:"*"+row.jobOrder+"*"});
+                const normal=Number(row.boxQty??(row.type==="normal"?row.quantity:0))||0;
+                const recehText=String(row.recehQty??(row.type==="receh"?row.quantity:"")||"");
+                const recehValues=recehText?recehText.split("+").map(Number).filter(x=>x>0):[];
+                const parts=[];
+                if(normal)parts.push(formatNum(normal)+" BOX @"+formatNum(it.pcsPerBox));
+                if(recehValues.length)parts.push(recehValues.length+" RECEH ("+recehValues.map(formatNum).join(" + ")+")");
+                const pcs=normal*(Number(it.pcsPerBox)||0)+recehValues.reduce((sum,value)=>sum+value,0);
+                hasilRows.push({label:String(row.line||"").trim(),value:parts.join(" + ")+" = "+formatNum(pcs)+" PCS",suffix:"*"+row.jobOrder+"*"});
               });
             });
-            const normalBox=it.lineJoRows.filter(row=>row.type!=="receh").reduce((sum,row)=>sum+(Number(row.boxCount)||0),0);
-            const recehCount=it.lineJoRows.filter(row=>row.type==="receh").reduce((sum,row)=>sum+(Number(row.boxCount)||0),0);
+            const normalBox=it.lineJoRows.reduce((sum,row)=>sum+(Number(row.boxQty??(row.type==="normal"?row.quantity:0))||0),0);
+            const recehCount=it.lineJoRows.reduce((sum,row)=>{
+              const value=String(row.recehQty??(row.type==="receh"?row.quantity:"")||"");
+              return sum+(value?value.split("+").filter(x=>Number(x)>0).length:0);
+            },0);
             const totalBox=normalBox+recehCount;
-            const totalBoxLabel=recehCount
-              ?formatNum(totalBox)+" BOX ("+formatNum(normalBox)+" BOX + "+formatNum(recehCount)+" RECEH)"
-              :formatNum(totalBox)+" BOX @"+formatNum(it.pcsPerBox);
+            const pct=Number(it.target)>0?(Number(it.totalPcs||0)/Number(it.target)*100):0;
+            const totalBoxLabel=recehCount?formatNum(totalBox)+" BOX ("+formatNum(normalBox)+" BOX + "+formatNum(recehCount)+" RECEH)":formatNum(totalBox)+" BOX @"+formatNum(it.pcsPerBox);
             hasilRows.push({label:"TOTAL",value:totalBoxLabel+" = "+formatNum(it.totalPcs)+" PCS | "+pct.toFixed(2)+"%",bold:true});
             if(it.gapNote)hasilRows.push({label:"NOTE",value:it.gapNote,bold:true,noCode:true});
             wa+=formatWhatsAppQtyRows(hasilRows)+"\n";
