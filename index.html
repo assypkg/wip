@@ -5933,7 +5933,7 @@
         return;
       }
 
-      for(let index=1;index<4;index++){
+      for(let index=1;index<Math.min(4,jobs.length);index++){
         const current=jobs[index],previous=jobs[index-1];
         if((current.jobOrder||current.totalBox>0)&&!previous.jobOrder){
           alert("Isi nomor JO secara berurutan. JO ke-"+(index+1)+" tidak bisa diisi sebelum JO ke-"+index+".");
