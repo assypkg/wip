@@ -5579,7 +5579,11 @@
         setting.target=Number(String(value||"").replace(/[^0-9]/g,""))||0;
         setting.targetTouched=true;
       }
-      renderSettingRincianLineJoFg();hitungPreviewFg();simpanDraftLokal();
+      const jobs=[...new Set(fgLineJoRows.map(row=>String(row.jobOrder||"").trim().toUpperCase().replace(/\s+/g,"")).filter(Boolean))];
+      const settingIndex=jobs.indexOf(jo);
+      const targetInput=document.getElementById("fgLineJoTarget"+settingIndex);
+      if(targetInput&&field==="duration")targetInput.value=String(setting.target||"");
+      hitungPreviewFg();simpanDraftLokal();
     }
 
     function updateJobOrderRincianLineJoFg(index,value){
