@@ -2662,6 +2662,16 @@
           <button type="button" class="btn btn-danger" onclick="batalEditFg()">Batal Edit</button>
         </div>
 
+        <!-- PRESET INPUT: 1 KEPALA LINE, 2 LINE, 2 JOB ORDER -->
+        <div id="fgPresetTwoLineTwoJo" style="display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;padding:11px 12px;margin:0 0 12px;border:1px solid #cbded2;border-radius:10px;background:#f3f8f4;">
+          <div style="min-width:0;flex:1;">
+            <div style="font-size:.76rem;font-weight:850;color:var(--navy);">Skema Input Produksi</div>
+            <div style="font-size:.69rem;color:var(--text-muted);margin-top:3px;">1 kepala line • 2 line produksi (L01/L02) • 2 Job Order dalam satu produk.</div>
+            <div id="fgPresetTwoLineTwoJoStatus" style="display:none;font-size:.68rem;font-weight:750;color:#277052;margin-top:5px;"></div>
+          </div>
+          <button type="button" class="btn btn-outline" id="btnSiapkanTwoLineTwoJo" style="white-space:nowrap;padding:8px 11px;font-size:.7rem;" onclick="siapkanModeSatuLeaderDuaLineDuaJo()">＋ Siapkan Input</button>
+        </div>
+
         <!-- HEADER LAPORAN FINISH GOOD: TANGGAL, SHIFT, PLANT -->
         <div class="meta-grid">
           <div>
@@ -5402,6 +5412,39 @@
       hitungPreviewFg();
       simpanDraftLokal();
     }
+    function siapkanModeSatuLeaderDuaLineDuaJo(){
+      // Gunakan satu field Leader yang sudah tersedia di form Finish Good.
+      // JO 2 dibuka, sedangkan JO 1 dan JO 2 masing-masing memakai pembagian L01/L02.
+      const secondJoPanel=document.getElementById("fgSecondJoPanel");
+      if(secondJoPanel)secondJoPanel.open=true;
+
+      [1,2].forEach(index=>{
+        const check=document.getElementById("fgLineSplitEnabled"+suffixPembagianLineFg(index));
+        if(check&&!check.checked){
+          // Migrasikan input Lot A/B lama ke Line 1 sebelum mode pembagian diaktifkan.
+          // Fungsi ini tidak mengubah nilai yang sudah ada pada kolom pembagian line.
+          check.checked=true;
+          salinInputLamaKePembagianLineFg(index);
+        }
+
+        const line1=document.getElementById(idNamaLineFg(index,"L01"));
+        const line2=document.getElementById(idNamaLineFg(index,"L02"));
+        if(line1&&!String(line1.value||"").trim())line1.value="L01";
+        if(line2&&!String(line2.value||"").trim())line2.value="L02";
+        terapkanTampilanPembagianLineFg(index);
+      });
+
+      const status=document.getElementById("fgPresetTwoLineTwoJoStatus");
+      if(status){
+        status.textContent="Skema siap: isi 1 nama kepala line, 1 produk, JO 1 dan JO 2. Setiap JO memiliki hasil Lot A/B untuk L01 dan L02.";
+        status.style.display="block";
+      }
+      const button=document.getElementById("btnSiapkanTwoLineTwoJo");
+      if(button)button.textContent="✓ Skema Siap";
+      hitungPreviewFg();
+      simpanDraftLokal();
+    }
+
     function onFgLineSplitInput(index){hitungPreviewFg();simpanDraftLokal();}
     function setPembagianLineFgKeForm(index,lineSplit){
       const check=document.getElementById("fgLineSplitEnabled"+suffixPembagianLineFg(index)),enabled=!!(lineSplit&&lineSplit.enabled);if(check)check.checked=enabled;
