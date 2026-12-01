@@ -6390,6 +6390,7 @@
           jobOrders:jobs,
           lineJoModeEnabled:product.lineJoRows.length>0,
           lineJoRows:product.lineJoRows,
+          lineJoSettings:product.joSettings||{},
           note:product.note||"",
           gapNote:product.gapNote||"",
           duration:product.duration||"",
@@ -6413,7 +6414,7 @@
           productName:parsed.productName,
           jobNames:parsed.jobNames,
           jobMap:new Map(),
-          lineJoRows:[],
+          lineJoRows:[],joSettings:{},
           pcsPerBox:0,target:0,duration:"",note:"",gapNote:"",
           ensureJob:null,activeJob:"",activeLot:""
         };
@@ -6452,6 +6453,10 @@
         }
         if(!currentProduct)continue;
 
+        const joDurationMatch=line.match(/^DURASI\s+([A-Z0-9-]+)\s*:\s*(.+)$/i);
+        if(joDurationMatch){const jo=joDurationMatch[1].toUpperCase();currentProduct.joSettings[jo]=currentProduct.joSettings[jo]||{jobOrder:jo,target:0};currentProduct.joSettings[jo].duration=joDurationMatch[2].trim();continue;}
+        const joTargetMatch=line.match(/^TARGET\s+([A-Z0-9-]+)\s*:\s*([\d.,]+)/i);
+        if(joTargetMatch){const jo=joTargetMatch[1].toUpperCase();currentProduct.joSettings[jo]=currentProduct.joSettings[jo]||{jobOrder:jo,duration:""};currentProduct.joSettings[jo].target=parseFgImportNumber(joTargetMatch[2]);continue;}
         const durationMatch=line.match(/^DURASI\s*:\s*(.+)$/i);
         if(durationMatch){currentProduct.duration=durationMatch[1].trim();continue;}
         const targetMatch=line.match(/^TARGET\s*:\s*([\d.,]+)/i);
@@ -6486,35 +6491,23 @@
           const perBoxMatch=body.match(/@\s*([\d.,]+)/);
           const totalMatch=body.match(/=\s*([\d.,]+)\s*PCS\b/i);
           const boxCount=boxMatch?parseFgImportNumber(boxMatch[1]):0;
-          const isReceh=/\bRECEH\b/i.test(lineLabel);
-          if(perBoxMatch&&!currentProduct.pcsPerBox){
-            currentProduct.pcsPerBox=parseFgImportNumber(perBoxMatch[1]);
+          const detail=body.match(/\(([^)]*)\)/);
+          const recehValues=detail?(detail[1].match(/[\d.,]+/g)||[]).map(parseFgImportNumber).filter(x=>x>0):[];
+          const legacyRecehOnly=/\bRECEH\b/i.test(lineLabel);
+          const normalBoxes=legacyRecehOnly?0:boxCount;
+          const receh=legacyRecehOnly?(recehValues.length?recehValues:[]):recehValues;
+          if(perBoxMatch&&!currentProduct.pcsPerBox)currentProduct.pcsPerBox=parseFgImportNumber(perBoxMatch[1]);
+          if(job){
+            if(currentProduct.activeLot==="A"){job.boxA+=normalBoxes;job.recehABoxes.push(...receh);}
+            else{job.boxB+=normalBoxes;job.recehBBoxes.push(...receh);}
           }
-          if(isReceh){
-            const detail=body.match(/\(([^)]*)\)/);
-            const quantities=detail?(detail[1].match(/[\d.,]+/g)||[]).map(parseFgImportNumber).filter(x=>x>0):[];
-            if(job){
-              if(currentProduct.activeLot==="A")job.recehABoxes.push(...quantities);
-              else job.recehBBoxes.push(...quantities);
-            }
-            currentProduct.lineJoRows.push({
-              lot:currentProduct.activeLot,
-              line:lineLabel.replace(/\s*RECEH\s*$/i,"").trim(),
-              jobOrder:jobName,type:"receh",
-              quantity:quantities.join("+"),boxCount:quantities.length,
-              pcs:quantities.reduce((sum,value)=>sum+value,0)
-            });
-          }else{
-            const pcs=totalMatch?parseFgImportNumber(totalMatch[1]):boxCount*(Number(currentProduct.pcsPerBox)||0);
-            if(job){
-              if(currentProduct.activeLot==="A")job.boxA+=boxCount;
-              else job.boxB+=boxCount;
-            }
-            currentProduct.lineJoRows.push({
-              lot:currentProduct.activeLot,line:lineLabel,jobOrder:jobName,
-              type:"normal",quantity:String(boxCount),boxCount,pcs
-            });
-          }
+          const lineName=lineLabel.replace(/\s*RECEH\s*$/i,"").trim();
+          const pcs=totalMatch?parseFgImportNumber(totalMatch[1]):normalBoxes*(Number(currentProduct.pcsPerBox)||0)+receh.reduce((sum,value)=>sum+value,0);
+          currentProduct.lineJoRows.push({
+            lot:currentProduct.activeLot,line:lineName,jobOrder:jobName,
+            boxQty:String(normalBoxes),recehQty:receh.join("+"),
+            boxCount:normalBoxes,recehCount:receh.length,pcs
+          });
           continue;
         }
 
