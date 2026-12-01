@@ -6830,38 +6830,35 @@
           else wa+=productHeader+"\n";
           if(it.note)wa+="*"+it.note+"*\n";
           const lineJoReportMode=it.lineJoModeEnabled&&Array.isArray(it.lineJoRows);
-          if(lineJoReportMode&&it.lineJoSettings){
-            jobs.forEach(jo=>{
-              const setting=it.lineJoSettings[jo.jobOrder]||{};
-              wa+="*"+jo.jobOrder+"*\n";
-              wa+="DURASI : "+(setting.duration||"-")+"\n";
-              wa+="TARGET : "+formatNum(setting.target)+" PCS\n";
-            });
-          }else{
-            wa+="DURASI  : "+it.duration+"\n";
-            if(it.manpowerAdjusted&&Number(it.manpowerActualOperators)>0){
-              wa+="NOTE: Pakai "+formatNum(it.manpowerActualOperators)+" operator\n";
-            }
-            wa+="TARGET : "+formatNum(it.target)+"\n";
-          }
-          wa+="HASIL:\n";
-
           if(lineJoReportMode){
-            const hasilRows=[];
-            ["A","B"].forEach(lot=>{
-              const lotRows=it.lineJoRows.filter(row=>String(row.lot||"").trim().toUpperCase()===lot);
-              if(!lotRows.length)return;
-              hasilRows.push({label:lot,headerOnly:true});
-              lotRows.forEach(row=>{
-                const normal=Number(row.boxQty??(row.type==="normal"?row.quantity:0))||0;
-                const recehText=String((row.recehQty??(row.type==="receh"?row.quantity:""))||"");
-                const recehValues=recehText?recehText.split("+").map(Number).filter(x=>Number.isSafeInteger(x)&&x>0):[];
-                const parts=[];
-                if(normal>0)parts.push(formatNum(normal)+" BOX @"+formatNum(it.pcsPerBox));
-                if(recehValues.length)parts.push(recehValues.length+" RECEH ("+recehValues.map(formatNum).join(" + ")+")");
-                const pcs=normal*(Number(it.pcsPerBox)||0)+recehValues.reduce((sum,value)=>sum+value,0);
-                hasilRows.push({label:String(row.line||"").trim(),value:parts.join(" + ")+" = "+formatNum(pcs)+" PCS"});
+            // Setiap JO langsung diikuti durasi, target, dan hasil Lot A/B miliknya.
+            jobs.forEach(jo=>{
+              const setting=it.lineJoSettings?.[jo.jobOrder]||{};
+              const joKey=String(jo.jobOrder||"").trim().toUpperCase().replace(/\\s+/g,"");
+              wa+="*"+jo.jobOrder+"*\\n";
+              wa+="DURASI : "+(setting.duration||"-")+"\\n";
+              wa+="TARGET : "+formatNum(setting.target)+" PCS\\n";
+              wa+="HASIL\\n";
+              ["A","B"].forEach(lot=>{
+                const lotRows=it.lineJoRows.filter(row=>
+                  String(row.lot||"").trim().toUpperCase()===lot &&
+                  String(row.jobOrder||"").trim().toUpperCase().replace(/\\s+/g,"")===joKey
+                );
+                if(!lotRows.length)return;
+                wa+=lot+"\\n";
+                const hasilRows=lotRows.map(row=>{
+                  const normal=Number(row.boxQty??(row.type==="normal"?row.quantity:0))||0;
+                  const recehText=String((row.recehQty??(row.type==="receh"?row.quantity:""))||"");
+                  const recehValues=recehText?recehText.split("+").map(Number).filter(x=>Number.isSafeInteger(x)&&x>0):[];
+                  const parts=[];
+                  if(normal>0)parts.push(formatNum(normal)+" BOX @"+formatNum(it.pcsPerBox));
+                  if(recehValues.length)parts.push(recehValues.length+" RECEH ("+recehValues.map(formatNum).join(" + ")+")");
+                  const pcs=normal*(Number(it.pcsPerBox)||0)+recehValues.reduce((sum,value)=>sum+value,0);
+                  return {label:String(row.line||"").trim(),value:parts.join(" + ")+" = "+formatNum(pcs)+" PCS"};
+                });
+                wa+=formatWhatsAppQtyRows(hasilRows)+"\\n";
               });
+              wa+="\\n";
             });
             const normalBox=it.lineJoRows.reduce((sum,row)=>sum+(Number(row.boxQty??(row.type==="normal"?row.quantity:0))||0),0);
             const recehCount=it.lineJoRows.reduce((sum,row)=>{
@@ -6870,11 +6867,20 @@
             },0);
             const totalBox=normalBox+recehCount;
             const pct=Number(it.target)>0?(Number(it.totalPcs||0)/Number(it.target)*100):0;
-            const totalBoxLabel=recehCount?formatNum(totalBox)+" BOX ("+formatNum(normalBox)+" BOX + "+formatNum(recehCount)+" RECEH)":formatNum(totalBox)+" BOX @"+formatNum(it.pcsPerBox);
-            hasilRows.push({label:"TOTAL",value:totalBoxLabel+" = "+formatNum(it.totalPcs)+" PCS | "+pct.toFixed(2)+"%",bold:true});
-            if(it.gapNote)hasilRows.push({label:"NOTE",value:it.gapNote,bold:true,noCode:true});
-            wa+=formatWhatsAppQtyRows(hasilRows)+"\n";
-          }else if(jobs.length>1||multipleProducts){
+            const totalBoxLabel=recehCount
+              ?formatNum(totalBox)+" BOX ("+formatNum(normalBox)+" BOX + "+formatNum(recehCount)+" RECEH)"
+              :formatNum(totalBox)+" BOX @"+formatNum(it.pcsPerBox);
+            const totalRows=[{label:"TOTAL",value:totalBoxLabel+" = "+formatNum(it.totalPcs)+" PCS | "+pct.toFixed(2)+"%",bold:true}];
+            if(it.gapNote)totalRows.push({label:"NOTE",value:it.gapNote,bold:true,noCode:true});
+            wa+=formatWhatsAppQtyRows(totalRows)+"\\n";
+          }else{
+            wa+="DURASI  : "+it.duration+"\\n";
+            if(it.manpowerAdjusted&&Number(it.manpowerActualOperators)>0){
+              wa+="NOTE: Pakai "+formatNum(it.manpowerActualOperators)+" operator\\n";
+            }
+            wa+="TARGET : "+formatNum(it.target)+"\\n";
+            wa+="HASIL\\n";
+            
             const pct=Number(it.target)>0?(Number(it.totalPcs||0)/Number(it.target)*100):0;
             jobs.forEach((jo,jobIndex)=>{
               wa+="*"+jo.jobOrder+"*\n";
@@ -6914,7 +6920,7 @@
             if(it.gapNote)rows.push({label:"NOTE",value:it.gapNote,bold:true,noCode:true});
             wa+=formatWhatsAppQtyRows(rows)+"\n";
           }
-        });
+          }        });
         if(multipleProducts){
           const pct=group.totalTarget>0?(group.totalPcs/group.totalTarget*100):0;
           wa+="*"+String.fromCharCode(96)+"TOTAL PRODUKSI KEPALA LINE : "+formatNum(group.totalPcs)+" PCS | "+pct.toFixed(2)+"%"+String.fromCharCode(96)+"*\n\n";
