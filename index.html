@@ -5552,7 +5552,7 @@
           '<div><label for="fgLineJoLine'+index+'">Nama Line</label><input class="fg-line-jo-line" type="text" id="fgLineJoLine'+index+'" value="'+escapeHtmlLineJoFg(row.line)+'" placeholder="CR01" oninput="ubahRincianLineJoFg('+index+',\'line\',this.value)" /></div>'+
           '<div><label for="fgLineJoJob'+index+'">Nomor JO</label><input type="text" id="fgLineJoJob'+index+'" list="fgLineJoJobOrderOptions" value="'+escapeHtmlLineJoFg(row.jobOrder)+'" placeholder="JD26-0000" oninput="ubahRincianLineJoFg('+index+',\'jobOrder\',this.value)" /></div>'+
           '<div><label for="fgLineJoType'+index+'">Jenis Hasil</label><select id="fgLineJoType'+index+'" onchange="ubahRincianLineJoFg('+index+',\'type\',this.value)"><option value="normal" '+(!isReceh?"selected":"")+'>Box normal</option><option value="receh" '+(isReceh?"selected":"")+'>Receh</option></select></div>'+
-          '<div><label for="fgLineJoQty'+index+'">'+(isReceh?"Qty receh (PCS)":"Jumlah Box")+'</label><input type="text" inputmode="numeric" id="fgLineJoQty'+index+'" value="'+escapeHtmlLineJoFg(row.quantity)+'" placeholder="'+(isReceh?"300+250":"Contoh: 7")+'" oninput="ubahRincianLineJoFg('+index+',\'quantity\',this.value)" />'+(isReceh?'<small style="font-size:.6rem;color:var(--text-muted);">Pisahkan beberapa receh dengan +</small>':'')+'</div>'+
+          '<div><label for="fgLineJoQty'+index+'">'+(isReceh?"Qty receh (PCS)":"Jumlah Box")+'</label><input type="text" inputmode="'+(isReceh?"text":"numeric")+'" id="fgLineJoQty'+index+'" value="'+escapeHtmlLineJoFg(row.quantity)+'" placeholder="'+(isReceh?"300+250":"Contoh: 7")+'" oninput="ubahRincianLineJoFg('+index+',\'quantity\',this.value)" />'+(isReceh?'<small style="font-size:.6rem;color:var(--text-muted);">Pisahkan beberapa receh dengan +</small>':'')+'</div>'+
           '<button type="button" class="btn btn-danger fg-line-jo-delete" onclick="hapusRincianLineJoFg('+index+')">Hapus</button>'+
         '</div>';
       }).join("");
@@ -6315,7 +6315,7 @@
         if(/^(sisa barang bagus wip|terima kasih)\b/i.test(line))break;
         if(/^[-_=━]{3,}$/.test(line))continue;
         if(/^LAPORAN HASIL PRODUKSI\b/i.test(line))continue;
-        if(/^(TOTAL\s*:|TOTAL FG|TOTAL SPA|TOTAL PRODUKSI KEPALA LINE)\s*:/i.test(line))continue;
+        if(/^(TOTAL|TOTAL FG|TOTAL SPA|TOTAL PRODUKSI KEPALA LINE)\s*:/i.test(line))continue;
 
         const leaderMatch=line.match(/^\d{1,2}[.)]\s+(.+?)\s*$/);
         if(leaderMatch){
