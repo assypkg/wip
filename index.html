@@ -6921,6 +6921,7 @@
               wa+=formatWhatsAppQtyRows(rows)+"\n";
             }
           }
+        });
         if(multipleProducts){
           const pct=group.totalTarget>0?(group.totalPcs/group.totalTarget*100):0;
           wa+="*"+String.fromCharCode(96)+"TOTAL PRODUKSI KEPALA LINE : "+formatNum(group.totalPcs)+" PCS | "+pct.toFixed(2)+"%"+String.fromCharCode(96)+"*\n\n";
