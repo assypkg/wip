@@ -5531,6 +5531,69 @@
       simpanDraftLokal();
     }
 
+    function defaultSettingLineJoFg(jobOrder){
+      const duration=String(document.getElementById("fgDuration")?.value||"").trim();
+      const product=String(document.getElementById("fgProductName")?.value||"").trim();
+      const standard=ambilTargetStandarFg(product);
+      const breaks=hitungTotalIstirahatFg(duration,document.getElementById("fgBreakMinutes")?.value||"");
+      const hours=hitungDurasiJamKerja(duration,breaks.totalMinutes);
+      return {jobOrder,duration,target:standard>0&&hours>0?Math.round(standard*hours/8):0,targetTouched:false};
+    }
+
+    function sinkronProdukDariJoLineFg(jobOrder,quiet=false){
+      const jo=String(jobOrder||"").trim().toUpperCase().replace(/\s+/g,"");
+      if(!jo)return false;
+      const mapping=cariMappingErpDariJo(jo);
+      if(!mapping?.fgProductName){
+        if(!quiet&&mapping)alert("JO "+jo+" belum memiliki pemetaan produk FG di Master ERP.");
+        return false;
+      }
+      const product=mapping.fgProductName;
+      const input=document.getElementById("fgProductName");
+      const current=String(input?.value||"").trim();
+      if(current&&kunciNamaMasterProdukFg(current)!==kunciNamaMasterProdukFg(product)){
+        if(!quiet)alert("JO "+jo+" terhubung ke produk "+product+", berbeda dari produk yang sudah dipilih.");
+        return false;
+      }
+      if(input){
+        input.value=product;fgLastSelectedProductName=product;
+        perbaruiTombolHapusNamaProdukFg();terapkanPcsPerBoxMasterFg(product,true);
+      }
+      return true;
+    }
+
+    function ubahSettingJoLineFg(jobOrder,field,value){
+      const jo=String(jobOrder||"").trim().toUpperCase().replace(/\s+/g,"");
+      if(!jo)return;
+      if(!fgLineJoSettings[jo])fgLineJoSettings[jo]=defaultSettingLineJoFg(jo);
+      const setting=fgLineJoSettings[jo];
+      if(field==="duration"){
+        setting.duration=String(value||"").trim();
+        if(!setting.targetTouched){
+          const standard=ambilTargetStandarFg(document.getElementById("fgProductName")?.value||"");
+          const breaks=hitungTotalIstirahatFg(setting.duration,document.getElementById("fgBreakMinutes")?.value||"");
+          const hours=hitungDurasiJamKerja(setting.duration,breaks.totalMinutes);
+          setting.target=standard>0&&hours>0?Math.round(standard*hours/8):0;
+        }
+      }else if(field==="target"){
+        setting.target=Number(String(value||"").replace(/[^0-9]/g,""))||0;
+        setting.targetTouched=true;
+      }
+      renderSettingRincianLineJoFg();hitungPreviewFg();simpanDraftLokal();
+    }
+
+    function updateJobOrderRincianLineJoFg(index,value){
+      const row=fgLineJoRows[index];
+      if(!row)return;
+      const jo=String(value||"").trim().toUpperCase().replace(/\s+/g,"");
+      row.jobOrder=jo;
+      if(jo){
+        sinkronProdukDariJoLineFg(jo,true);
+        if(!fgLineJoSettings[jo])fgLineJoSettings[jo]=defaultSettingLineJoFg(jo);
+      }
+      renderSettingRincianLineJoFg();hitungPreviewFg();simpanDraftLokal();
+    }
+
     function renderRincianLineJoFg(){
       const container=document.getElementById("fgLineJoRowsContainer");
       const datalist=document.getElementById("fgLineJoJobOrderOptions");
@@ -5539,67 +5602,113 @@
       datalist.innerHTML=jobOptions.map(jo=>'<option value="'+escapeHtmlLineJoFg(jo)+'"></option>').join("");
       if(!fgLineJoRows.length){
         container.innerHTML='<div style="padding:10px;text-align:center;border:1px dashed #cbd5e1;border-radius:8px;color:var(--text-muted);font-size:.7rem;">Belum ada rincian. Tekan Tambah Baris untuk mulai.</div>';
-        return;
+      }else{
+        container.innerHTML=fgLineJoRows.map((row,index)=>{
+          const normal=String(row.boxQty??(row.type==="normal"?row.quantity:"")??"");
+          const receh=String(row.recehQty??(row.type==="receh"?row.quantity:"")??"");
+          return '<div class="fg-line-jo-row">'+
+            '<div><label for="fgLineJoLot'+index+'">Lot</label><select id="fgLineJoLot'+index+'" onchange="ubahRincianLineJoFg('+index+',\'lot\',this.value)"><option value="A" '+(row.lot==="A"?"selected":"")+'>A</option><option value="B" '+(row.lot==="B"?"selected":"")+'>B</option></select></div>'+
+            '<div><label for="fgLineJoLine'+index+'">Nama Line</label><input type="text" id="fgLineJoLine'+index+'" value="'+escapeHtmlLineJoFg(row.line)+'" placeholder="CR01" oninput="ubahRincianLineJoFg('+index+',\'line\',this.value)" /></div>'+
+            '<div><label for="fgLineJoJob'+index+'">Nomor JO</label><input type="text" id="fgLineJoJob'+index+'" list="fgLineJoJobOrderOptions" value="'+escapeHtmlLineJoFg(row.jobOrder)+'" placeholder="Cari/pilih JO..." onchange="updateJobOrderRincianLineJoFg('+index+',this.value)" oninput="ubahRincianLineJoFg('+index+',\'jobOrder\',this.value);updateJobOrderRincianLineJoFg('+index+',this.value)" /></div>'+
+            '<div><label for="fgLineJoBox'+index+'">Box Normal</label><input type="text" inputmode="numeric" id="fgLineJoBox'+index+'" value="'+escapeHtmlLineJoFg(normal)+'" placeholder="0" oninput="ubahRincianLineJoFg('+index+',\'boxQty\',this.value)" /></div>'+
+            '<div><label for="fgLineJoReceh'+index+'">Qty Receh (PCS)</label><input type="text" inputmode="text" id="fgLineJoReceh'+index+'" value="'+escapeHtmlLineJoFg(receh)+'" placeholder="300+250" oninput="ubahRincianLineJoFg('+index+',\'recehQty\',this.value)" /></div>'+
+            '<button type="button" class="btn btn-danger fg-line-jo-delete" onclick="hapusRincianLineJoFg('+index+')">Hapus</button>'+
+          '</div>';
+        }).join("");
       }
-      container.innerHTML=fgLineJoRows.map((row,index)=>{
-        const isReceh=row.type==="receh";
-        return '<div class="fg-line-jo-row">'+
-          '<div><label for="fgLineJoLot'+index+'">Lot</label><select id="fgLineJoLot'+index+'" onchange="ubahRincianLineJoFg('+index+',\'lot\',this.value)"><option value="A" '+(row.lot==="A"?"selected":"")+'>A</option><option value="B" '+(row.lot==="B"?"selected":"")+'>B</option></select></div>'+
-          '<div><label for="fgLineJoLine'+index+'">Nama Line</label><input class="fg-line-jo-line" type="text" id="fgLineJoLine'+index+'" value="'+escapeHtmlLineJoFg(row.line)+'" placeholder="CR01" oninput="ubahRincianLineJoFg('+index+',\'line\',this.value)" /></div>'+
-          '<div><label for="fgLineJoJob'+index+'">Nomor JO</label><input type="text" id="fgLineJoJob'+index+'" list="fgLineJoJobOrderOptions" value="'+escapeHtmlLineJoFg(row.jobOrder)+'" placeholder="JD26-0000" oninput="ubahRincianLineJoFg('+index+',\'jobOrder\',this.value)" /></div>'+
-          '<div><label for="fgLineJoType'+index+'">Jenis Hasil</label><select id="fgLineJoType'+index+'" onchange="ubahRincianLineJoFg('+index+',\'type\',this.value)"><option value="normal" '+(!isReceh?"selected":"")+'>Box normal</option><option value="receh" '+(isReceh?"selected":"")+'>Receh</option></select></div>'+
-          '<div><label for="fgLineJoQty'+index+'">'+(isReceh?"Qty receh (PCS)":"Jumlah Box")+'</label><input type="text" inputmode="'+(isReceh?"text":"numeric")+'" id="fgLineJoQty'+index+'" value="'+escapeHtmlLineJoFg(row.quantity)+'" placeholder="'+(isReceh?"300+250":"Contoh: 7")+'" oninput="ubahRincianLineJoFg('+index+',\'quantity\',this.value)" />'+(isReceh?'<small style="font-size:.6rem;color:var(--text-muted);">Pisahkan beberapa receh dengan +</small>':'')+'</div>'+
-          '<button type="button" class="btn btn-danger fg-line-jo-delete" onclick="hapusRincianLineJoFg('+index+')">Hapus</button>'+
+      renderSettingRincianLineJoFg();
+    }
+
+    function renderSettingRincianLineJoFg(){
+      const container=document.getElementById("fgLineJoSettingsContainer");
+      if(!container)return;
+      const jobs=[...new Set(fgLineJoRows.map(row=>String(row.jobOrder||"").trim().toUpperCase().replace(/\s+/g,"")).filter(Boolean))];
+      if(!jobs.length){container.innerHTML="";return;}
+      container.innerHTML='<div style="font-size:.72rem;font-weight:850;color:var(--navy);">DURASI & TARGET PER JOB ORDER</div>'+jobs.map((jo,index)=>{
+        const setting=fgLineJoSettings[jo]||defaultSettingLineJoFg(jo);
+        fgLineJoSettings[jo]=setting;
+        const mapping=cariMappingErpDariJo(jo);
+        const product=mapping?.fgProductName||document.getElementById("fgProductName")?.value||"Produk belum dipetakan";
+        return '<div class="fg-line-jo-settings">'+
+          '<div style="font-size:.74rem;font-weight:850;color:var(--navy);margin-bottom:5px;">JO '+(index+1)+' • '+escapeHtmlLineJoFg(jo)+'</div>'+
+          '<div style="font-size:.66rem;color:var(--text-muted);margin-bottom:8px;">Produk: '+escapeHtmlLineJoFg(product)+'</div>'+
+          '<div class="fg-line-jo-settings-grid">'+
+            '<div><label for="fgLineJoDuration'+index+'">Durasi Produksi</label><input type="text" id="fgLineJoDuration'+index+'" value="'+escapeHtmlLineJoFg(setting.duration)+'" placeholder="08.00-12.00" oninput="ubahSettingJoLineFg(\''+escapeHtmlLineJoFg(jo)+'\',\'duration\',this.value)" /></div>'+
+            '<div><label for="fgLineJoTarget'+index+'">Target JO (PCS)</label><input type="text" inputmode="numeric" id="fgLineJoTarget'+index+'" value="'+escapeHtmlLineJoFg(setting.target||"")+'" placeholder="Otomatis dari Master FG" oninput="ubahSettingJoLineFg(\''+escapeHtmlLineJoFg(jo)+'\',\'target\',this.value)" /></div>'+
+          '</div>'+
+          '<div style="font-size:.64rem;color:#47715c;margin-top:6px;">'+(setting.targetTouched?"Target manual":"Target otomatis mengikuti target standar produk dan durasi efektif")+'</div>'+
         '</div>';
       }).join("");
     }
 
+    function ubahRincianLineJoFg(index,field,value){
+      const row=fgLineJoRows[index];
+      if(!row)return;
+      if(field==="boxQty"||field==="recehQty"){
+        value=field==="boxQty"?String(value||"").replace(/[^0-9]/g,""):String(value||"").replace(/[^0-9+]/g,"").replace(/\+{2,}/g,"+");
+      }
+      row[field]=String(value??"");
+      if(field==="jobOrder"){
+        row.jobOrder=String(value||"").trim().toUpperCase().replace(/\s+/g,"");
+        if(row.jobOrder&&!fgLineJoSettings[row.jobOrder])fgLineJoSettings[row.jobOrder]=defaultSettingLineJoFg(row.jobOrder);
+      }
+      hitungPreviewFg();simpanDraftLokal();
+    }
+
+    function tambahRincianLineJoFg(){
+      fgLineJoRows.push({lot:"A",line:"",jobOrder:"",boxQty:"",recehQty:""});
+      renderRincianLineJoFg();simpanDraftLokal();
+      const inputs=document.querySelectorAll("#fgLineJoRowsContainer input");
+      inputs[inputs.length-4]?.focus();
+    }
+
+    function hapusRincianLineJoFg(index){
+      if(index<0||index>=fgLineJoRows.length)return;
+      fgLineJoRows.splice(index,1);renderRincianLineJoFg();hitungPreviewFg();simpanDraftLokal();
+    }
+
     function ambilDataRincianLineJoFg(pcsPerBox){
-      const errors=[];
-      const normalized=[];
-      const jobMap=new Map();
+      const errors=[],normalized=[],jobMap=new Map();
       let normalBox=0,recehBox=0,totalPcs=0;
       fgLineJoRows.forEach((source,index)=>{
         const lot=String(source.lot||"").trim().toUpperCase();
         const line=String(source.line||"").trim().toUpperCase();
         const jobOrder=String(source.jobOrder||"").trim().toUpperCase().replace(/\s+/g,"");
-        const type=source.type==="receh"?"receh":"normal";
-        const quantity=String(source.quantity||"").trim();
+        const boxQty=String(source.boxQty??(source.type==="normal"?source.quantity:"")??"").trim();
+        const recehQty=String(source.recehQty??(source.type==="receh"?source.quantity:"")??"").trim();
         const rowNumber=index+1;
         if(!["A","B"].includes(lot))errors.push("Baris "+rowNumber+": pilih Lot A atau B.");
         if(!line)errors.push("Baris "+rowNumber+": nama line wajib diisi.");
         if(!jobOrder)errors.push("Baris "+rowNumber+": nomor JO wajib diisi.");
-        if(!quantity){errors.push("Baris "+rowNumber+": jumlah hasil wajib diisi.");return;}
-        let qtyValues=[];
-        if(type==="normal"){
-          if(!/^[0-9]+$/.test(quantity)||!Number.isSafeInteger(Number(quantity))||Number(quantity)<=0){
-            errors.push("Baris "+rowNumber+": jumlah box harus bilangan bulat lebih dari 0.");return;
-          }
-          if(!(Number(pcsPerBox)>0))errors.push("Isi Per Box (@) wajib diisi untuk baris box normal.");
-          normalBox+=Number(quantity);
-          totalPcs+=Number(quantity)*(Number(pcsPerBox)||0);
-        }else{
-          if(!/^[0-9]+(?:\+[0-9]+)*$/.test(quantity)){
-            errors.push("Baris "+rowNumber+": format qty receh tidak valid. Gunakan contoh 300 atau 300+250.");return;
-          }
-          qtyValues=quantity.split("+").map(Number);
-          if(qtyValues.some(value=>!Number.isSafeInteger(value)||value<=0)){
-            errors.push("Baris "+rowNumber+": setiap qty receh harus lebih besar dari 0.");return;
-          }
-          recehBox+=qtyValues.length;
-          totalPcs+=qtyValues.reduce((sum,value)=>sum+value,0);
+        if(!boxQty&&!recehQty){errors.push("Baris "+rowNumber+": isi Box Normal atau Qty Receh.");return;}
+        let boxCount=0,recehValues=[];
+        if(boxQty){
+          if(!/^[0-9]+$/.test(boxQty)||!Number.isSafeInteger(Number(boxQty))){errors.push("Baris "+rowNumber+": jumlah box normal tidak valid.");return;}
+          boxCount=Number(boxQty);normalBox+=boxCount;totalPcs+=boxCount*(Number(pcsPerBox)||0);
         }
-        if(!lot||!line||!jobOrder)return;
-        normalized.push({lot,line,jobOrder,type,quantity,boxCount:type==="normal"?Number(quantity):qtyValues.length,pcs:type==="normal"?Number(quantity)*(Number(pcsPerBox)||0):qtyValues.reduce((sum,value)=>sum+value,0)});
+        if(recehQty){
+          if(!/^[0-9]+(?:\+[0-9]+)*$/.test(recehQty)){errors.push("Baris "+rowNumber+": format receh tidak valid. Gunakan 300 atau 300+250.");return;}
+          recehValues=recehQty.split("+").map(Number);
+          if(recehValues.some(value=>!Number.isSafeInteger(value)||value<=0)){errors.push("Baris "+rowNumber+": qty receh harus lebih besar dari 0.");return;}
+          recehBox+=recehValues.length;totalPcs+=recehValues.reduce((sum,value)=>sum+value,0);
+        }
+        if(!line||!jobOrder)return;
+        const pcs=boxCount*(Number(pcsPerBox)||0)+recehValues.reduce((sum,value)=>sum+value,0);
+        normalized.push({lot,line,jobOrder,boxQty:String(boxCount),recehQty:recehValues.join("+"),boxCount,recehCount:recehValues.length,pcs,recehValues});
         if(!jobMap.has(jobOrder))jobMap.set(jobOrder,{jobOrder,boxA:0,boxB:0,recehABoxes:[],recehBBoxes:[]});
         const job=jobMap.get(jobOrder);
-        if(type==="normal"){
-          if(lot==="A")job.boxA+=Number(quantity);else job.boxB+=Number(quantity);
-        }else if(lot==="A")job.recehABoxes.push(...qtyValues);
-        else job.recehBBoxes.push(...qtyValues);
+        if(lot==="A"){job.boxA+=boxCount;job.recehABoxes.push(...recehValues);}
+        else{job.boxB+=boxCount;job.recehBBoxes.push(...recehValues);}
       });
       const jobs=[...jobMap.values()].map(job=>hitungDataHasilJoFg(job.jobOrder,job.boxA,job.boxB,job.recehABoxes,job.recehBBoxes,pcsPerBox));
-      return {rows:normalized,jobs,totalBox:normalBox+recehBox,totalPcs,errors};
+      const settings={};
+      jobs.forEach(job=>{
+        const setting=fgLineJoSettings[job.jobOrder]||defaultSettingLineJoFg(job.jobOrder);
+        settings[job.jobOrder]={...setting,jobOrder:job.jobOrder};
+        if(!setting.duration||!rincianDurasiKerjaFg(setting.duration))errors.push("JO "+job.jobOrder+": durasi harus diisi dengan format HH.MM-HH.MM.");
+        if(!(Number(setting.target)>0))errors.push("JO "+job.jobOrder+": target produksi harus lebih besar dari 0.");
+      });
+      return {rows:normalized,jobs,totalBox:normalBox+recehBox,totalPcs,errors,settings};
     }
 
     function resetModeRincianLineJoFg(){
