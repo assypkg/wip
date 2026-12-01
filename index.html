@@ -4109,6 +4109,7 @@
             fgLineSplitDraft: ambilDraftPembagianLineFg(),
             fgLineJoModeEnabled: !!document.getElementById("fgLineJoModeToggle")?.checked,
             fgLineJoRows: fgLineJoRows.map(row=>({...row})),
+            fgLineJoSettings: JSON.parse(JSON.stringify(fgLineJoSettings||{})),
             fgProductName: document.getElementById("fgProductName")?.value || "",
             fgLastSelectedProductName: fgLastSelectedProductName || "",
             fgJobOrder: document.getElementById("fgJobOrder")?.value || "",
@@ -4230,12 +4231,11 @@
         if (f.fgManpowerActual !== undefined) document.getElementById("fgManpowerActual").value = f.fgManpowerActual;
         if (f.fgLineSplitDraft) pulihkanDraftPembagianLineFg(f.fgLineSplitDraft);
         if (Array.isArray(f.fgLineJoRows)) fgLineJoRows=f.fgLineJoRows.map(row=>({
-          lot:row?.lot==="B"?"B":"A",
-          line:String(row?.line||""),
-          jobOrder:String(row?.jobOrder||""),
-          type:row?.type==="receh"?"receh":"normal",
-          quantity:String(row?.quantity||"")
+          lot:row?.lot==="B"?"B":"A",line:String(row?.line||""),jobOrder:String(row?.jobOrder||""),
+          boxQty:String(row?.boxQty??(row?.type==="normal"?row?.quantity:"")??""),
+          recehQty:String(row?.recehQty??(row?.type==="receh"?row?.quantity:"")??"")
         }));
+        if(f.fgLineJoSettings&&typeof f.fgLineJoSettings==="object")fgLineJoSettings=JSON.parse(JSON.stringify(f.fgLineJoSettings));
         if (f.fgLineJoModeEnabled !== undefined) {
           fgLineJoModeEnabled=!!f.fgLineJoModeEnabled;
           const toggle=document.getElementById("fgLineJoModeToggle");
@@ -5492,14 +5492,14 @@
       const area=document.getElementById("fgLineJoInputArea");
       if(card)card.classList.toggle("fg-line-jo-mode",fgLineJoModeEnabled);
       if(area)area.style.display=fgLineJoModeEnabled?"block":"none";
-      if(fgLineJoModeEnabled&&!fgLineJoRows.length)fgLineJoRows=[{lot:"A",line:"",jobOrder:"",type:"normal",quantity:""}];
+      if(fgLineJoModeEnabled&&!fgLineJoRows.length)fgLineJoRows=[{lot:"A",line:"",jobOrder:"",boxQty:"",recehQty:""}];
       renderRincianLineJoFg();
       hitungPreviewFg();
       simpanDraftLokal();
     }
 
     function tambahRincianLineJoFg(){
-      fgLineJoRows.push({lot:"A",line:"",jobOrder:"",type:"normal",quantity:""});
+      fgLineJoRows.push({lot:"A",line:"",jobOrder:"",boxQty:"",recehQty:""});
       renderRincianLineJoFg();
       simpanDraftLokal();
       const inputs=document.querySelectorAll("#fgLineJoRowsContainer .fg-line-jo-line");
@@ -5714,6 +5714,7 @@
     function resetModeRincianLineJoFg(){
       fgLineJoModeEnabled=false;
       fgLineJoRows=[];
+      fgLineJoSettings={};
       const toggle=document.getElementById("fgLineJoModeToggle");
       if(toggle)toggle.checked=false;
       const card=document.getElementById("fgInputCard");
@@ -5871,8 +5872,8 @@
       const productName=document.getElementById("fgProductName").value.trim().toUpperCase();
       const note=document.getElementById("fgNote").value.trim();
       const gapNote=document.getElementById("fgGapNote").value.trim();
-      const duration=document.getElementById("fgDuration").value.trim();
-      const target=Number(document.getElementById("fgTarget").value)||0;
+      let duration=document.getElementById("fgDuration").value.trim();
+      let target=Number(document.getElementById("fgTarget").value)||0;
       const targetMode=fgTargetTouched?"manual":"master";
       const targetStandard8h=ambilTargetStandarFg(productName);
       const targetMasterFactor=targetMode==="master"&&targetStandard8h>0?target/targetStandard8h:null;
@@ -5896,6 +5897,11 @@
       const lineJoMode=fgLineJoModeEnabled&&!!document.getElementById("fgLineJoModeToggle")?.checked;
       const lineJoData=lineJoMode?ambilDataRincianLineJoFg(pcsPerBox):null;
       const jobs=lineJoMode?lineJoData.jobs:ambilInputJobOrdersFg();
+      if(lineJoMode){
+        const joSettings=Object.values(lineJoData.settings||{});
+        target=joSettings.reduce((sum,item)=>sum+(Number(item.target)||0),0);
+        duration=joSettings.map(item=>item.jobOrder+": "+item.duration).join("; ");
+      }
       const rawReceh=lineJoMode?[]:[1,2,3,4].map((index,jobIndex)=>{
         const suffix=index===1?"":String(index);
         if(jobs[jobIndex]?.lineSplitEnabled)return [];
@@ -5975,6 +5981,7 @@
         jobOrders:usedJobs,
         lineJoModeEnabled:lineJoMode,
         lineJoRows:lineJoMode?lineJoData.rows:[],
+        lineJoSettings:lineJoMode?lineJoData.settings:{},
         note,gapNote,duration,target,pcsPerBox,
         targetMode,targetMasterFactor,targetStandard8h,
         breakMinutes,overtimeBreakMinutes,
@@ -6064,12 +6071,11 @@
       if(item.lineJoModeEnabled&&Array.isArray(item.lineJoRows)){
         fgLineJoModeEnabled=true;
         fgLineJoRows=item.lineJoRows.map(row=>({
-          lot:row?.lot==="B"?"B":"A",
-          line:String(row?.line||""),
-          jobOrder:String(row?.jobOrder||""),
-          type:row?.type==="receh"?"receh":"normal",
-          quantity:String(row?.quantity||"")
+          lot:row?.lot==="B"?"B":"A",line:String(row?.line||""),jobOrder:String(row?.jobOrder||""),
+          boxQty:String(row?.boxQty??(row?.type==="normal"?row?.quantity:"")??""),
+          recehQty:String(row?.recehQty??(row?.type==="receh"?row?.quantity:"")??"")
         }));
+        fgLineJoSettings=item.lineJoSettings&&typeof item.lineJoSettings==="object"?JSON.parse(JSON.stringify(item.lineJoSettings)):{};
         const toggle=document.getElementById("fgLineJoModeToggle");
         if(toggle)toggle.checked=true;
         document.getElementById("fgInputCard")?.classList.add("fg-line-jo-mode");
