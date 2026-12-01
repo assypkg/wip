@@ -2773,19 +2773,27 @@
           </div>
           <div>
             <label>Catatan Proses / Lem (Opsional)</label>
-            <input
-              type="text"
-              id="fgNote"
-              value="Pakai lem shadowless UV glue"
-              placeholder="Contoh: Pakai lem shadowless UV glue"
-              oninput="simpanDraftLokal()"
-              aria-label="Catatan proses atau jenis lem"
-            />
-            <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin-top:7px;" aria-label="Saran catatan proses dan lem">
-              <span style="font-size:.68rem;color:var(--text-muted);font-weight:700;margin-right:2px;">Saran cepat:</span>
-              <button type="button" class="btn btn-outline" style="padding:7px 10px;min-height:34px;font-size:.7rem;" onclick="pilihCatatanProsesFg('Lem Shadowless UV Glue')">Lem Shadowless UV Glue</button>
-              <button type="button" class="btn btn-outline" style="padding:7px 10px;min-height:34px;font-size:.7rem;" onclick="pilihCatatanProsesFg('Dymax 3099')">Dymax 3099</button>
-              <button type="button" class="btn btn-outline" style="padding:7px 10px;min-height:34px;font-size:.7rem;" onclick="pilihCatatanProsesFg('Dymax 3091')">Dymax 3091</button>
+            <div id="fgNoteSuggestWrap" style="position:relative;" onmouseenter="tampilkanSaranCatatanProsesFg(true)" onmouseleave="sembunyikanSaranCatatanProsesFg(false)">
+              <input
+                type="text"
+                id="fgNote"
+                value="Pakai lem shadowless UV glue"
+                placeholder="Contoh: Pakai lem shadowless UV glue"
+                oninput="simpanDraftLokal()"
+                onfocus="tampilkanSaranCatatanProsesFg(true)"
+                onblur="sembunyikanSaranCatatanProsesFg(true)"
+                aria-label="Catatan proses atau jenis lem"
+                aria-controls="fgNoteSuggestions"
+                aria-autocomplete="list"
+              />
+              <div id="fgNoteSuggestions" style="display:none;position:absolute;z-index:30;top:calc(100% + 6px);left:0;right:0;padding:9px;background:var(--card-bg,#fff);border:1px solid var(--border-color,#cbd5e1);border-radius:12px;box-shadow:0 8px 22px rgba(15,23,42,.16);" aria-label="Saran catatan proses dan lem">
+                <div style="font-size:.68rem;color:var(--text-muted);font-weight:700;margin:0 0 7px 2px;">SARAN JENIS LEM</div>
+                <div style="display:grid;grid-template-columns:1fr;gap:6px;">
+                  <button type="button" class="btn btn-outline" style="width:100%;text-align:left;justify-content:flex-start;padding:9px 11px;min-height:38px;font-size:.76rem;" onclick="pilihCatatanProsesFg('Lem Shadowless UV Glue')">Lem Shadowless UV Glue</button>
+                  <button type="button" class="btn btn-outline" style="width:100%;text-align:left;justify-content:flex-start;padding:9px 11px;min-height:38px;font-size:.76rem;" onclick="pilihCatatanProsesFg('Dymax 3099')">Dymax 3099</button>
+                  <button type="button" class="btn btn-outline" style="width:100%;text-align:left;justify-content:flex-start;padding:9px 11px;min-height:38px;font-size:.76rem;" onclick="pilihCatatanProsesFg('Dymax 3091')">Dymax 3091</button>
+                </div>
+              </div>
             </div>
           </div>
           <div>
@@ -5285,11 +5293,27 @@
     /********************************************************************
      * 6. SHEET 2: LAPORAN FINISH GOOD (+ OTOMATIS GABUNG SISA WIP)
      ********************************************************************/
+    function tampilkanSaranCatatanProsesFg(show) {
+      const panel=document.getElementById("fgNoteSuggestions");
+      if(panel)panel.style.display=show?"block":"none";
+    }
+
+    function sembunyikanSaranCatatanProsesFg(waitForBlur) {
+      const hide=()=>{
+        const input=document.getElementById("fgNote");
+        const wrap=document.getElementById("fgNoteSuggestWrap");
+        if(input&&wrap&&(document.activeElement===input||wrap.matches(":hover")))return;
+        tampilkanSaranCatatanProsesFg(false);
+      };
+      if(waitForBlur)setTimeout(hide,120);
+      else hide();
+    }
+
     function pilihCatatanProsesFg(value) {
       const input=document.getElementById("fgNote");
       if(!input)return;
       input.value=String(value||"");
-      input.focus();
+      tampilkanSaranCatatanProsesFg(false);
       simpanDraftLokal();
     }
 
