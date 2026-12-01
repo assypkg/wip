@@ -6834,18 +6834,18 @@
             // Setiap JO langsung diikuti durasi, target, dan hasil Lot A/B miliknya.
             jobs.forEach(jo=>{
               const setting=it.lineJoSettings?.[jo.jobOrder]||{};
-              const joKey=String(jo.jobOrder||"").trim().toUpperCase().replace(/\\s+/g,"");
-              wa+="*"+jo.jobOrder+"*\\n";
-              wa+="DURASI : "+(setting.duration||"-")+"\\n";
-              wa+="TARGET : "+formatNum(setting.target)+" PCS\\n";
-              wa+="HASIL\\n";
+              const joKey=String(jo.jobOrder||"").trim().toUpperCase().replace(/\s+/g,"");
+              wa+="*"+jo.jobOrder+"*\n";
+              wa+="DURASI : "+(setting.duration||"-")+"\n";
+              wa+="TARGET : "+formatNum(setting.target)+" PCS\n";
+              wa+="HASIL\n";
               ["A","B"].forEach(lot=>{
                 const lotRows=it.lineJoRows.filter(row=>
                   String(row.lot||"").trim().toUpperCase()===lot &&
-                  String(row.jobOrder||"").trim().toUpperCase().replace(/\\s+/g,"")===joKey
+                  String(row.jobOrder||"").trim().toUpperCase().replace(/\s+/g,"")===joKey
                 );
                 if(!lotRows.length)return;
-                wa+=lot+"\\n";
+                wa+=lot+"\n";
                 const hasilRows=lotRows.map(row=>{
                   const normal=Number(row.boxQty??(row.type==="normal"?row.quantity:0))||0;
                   const recehText=String((row.recehQty??(row.type==="receh"?row.quantity:""))||"");
@@ -6856,9 +6856,9 @@
                   const pcs=normal*(Number(it.pcsPerBox)||0)+recehValues.reduce((sum,value)=>sum+value,0);
                   return {label:String(row.line||"").trim(),value:parts.join(" + ")+" = "+formatNum(pcs)+" PCS"};
                 });
-                wa+=formatWhatsAppQtyRows(hasilRows)+"\\n";
+                wa+=formatWhatsAppQtyRows(hasilRows)+"\n";
               });
-              wa+="\\n";
+              wa+="\n";
             });
             const normalBox=it.lineJoRows.reduce((sum,row)=>sum+(Number(row.boxQty??(row.type==="normal"?row.quantity:0))||0),0);
             const recehCount=it.lineJoRows.reduce((sum,row)=>{
@@ -6872,55 +6872,55 @@
               :formatNum(totalBox)+" BOX @"+formatNum(it.pcsPerBox);
             const totalRows=[{label:"TOTAL",value:totalBoxLabel+" = "+formatNum(it.totalPcs)+" PCS | "+pct.toFixed(2)+"%",bold:true}];
             if(it.gapNote)totalRows.push({label:"NOTE",value:it.gapNote,bold:true,noCode:true});
-            wa+=formatWhatsAppQtyRows(totalRows)+"\\n";
+            wa+=formatWhatsAppQtyRows(totalRows)+"\n";
           }else{
-            wa+="DURASI  : "+it.duration+"\\n";
+            wa+="DURASI  : "+it.duration+"\n";
             if(it.manpowerAdjusted&&Number(it.manpowerActualOperators)>0){
-              wa+="NOTE: Pakai "+formatNum(it.manpowerActualOperators)+" operator\\n";
+              wa+="NOTE: Pakai "+formatNum(it.manpowerActualOperators)+" operator\n";
             }
-            wa+="TARGET : "+formatNum(it.target)+"\\n";
-            wa+="HASIL\\n";
-            
-            const pct=Number(it.target)>0?(Number(it.totalPcs||0)/Number(it.target)*100):0;
-            jobs.forEach((jo,jobIndex)=>{
-              wa+="*"+jo.jobOrder+"*\n";
-              const hasilRows=[];
-              if(jo.lineSplit?.enabled)hasilRows.push({label:"A",value:"",headerOnly:true});
-              else if(jo.boxA>0)hasilRows.push({label:"A",value:formatNum(jo.boxA)+" BOX @"+formatNum(it.pcsPerBox)+" = "+formatNum(jo.pcsA)+" PCS"});
-              if(jo.lineSplit?.enabled)hasilRows.push(...buatBarisPembagianLineWaFg(jo,"A",it.pcsPerBox));
-              if(jo.lineSplit?.enabled&&(jo.boxB>0||jo.recehBBoxes.length))hasilRows.push({label:"B",value:"",headerOnly:true});
-              else if(jo.boxB>0)hasilRows.push({label:"B",value:formatNum(jo.boxB)+" BOX @"+formatNum(it.pcsPerBox)+" = "+formatNum(jo.pcsB)+" PCS"});
-              if(jo.lineSplit?.enabled&&(jo.boxB>0||jo.recehBBoxes.length))hasilRows.push(...buatBarisPembagianLineWaFg(jo,"B",it.pcsPerBox));
-              if(!jo.lineSplit?.enabled&&jo.recehABoxes.length)hasilRows.push({label:"RECEH A",value:jo.recehABoxes.length+" BOX ("+jo.recehABoxes.map(formatNum).join(" + ")+") = "+formatNum(jo.pcsRecehA)+" PCS"});
-              if(!jo.lineSplit?.enabled&&jo.recehBBoxes.length)hasilRows.push({label:"RECEH B",value:jo.recehBBoxes.length+" BOX ("+jo.recehBBoxes.map(formatNum).join(" + ")+") = "+formatNum(jo.pcsRecehB)+" PCS"});
-              const totalSuffix=multipleProducts&&jobIndex===jobs.length-1?" | "+pct.toFixed(2)+"%":"";
-              hasilRows.push({label:"TOTAL",value:formatTotalBoxJoFg(jo)+" = "+formatNum(jo.totalPcs)+" PCS"+totalSuffix,bold:true});
-              wa+=formatWhatsAppQtyRows(hasilRows)+"\n\n";
-            });
-            if(!multipleProducts)wa+="*"+String.fromCharCode(96)+"TOTAL FG : "+formatNum(it.totalPcs)+" PCS | "+pct.toFixed(2)+"%"+String.fromCharCode(96)+"*\n";
-            if(it.gapNote)wa+="*NOTE : "+it.gapNote+"*\n";
-          }else{
-            const jo=jobs[0];
-            const recehA=jo.recehABoxes||[];
-            const recehB=jo.recehBBoxes||[];
-            const recehCount=recehA.length+recehB.length;
-            const normalBox=jo.boxA+jo.boxB;
-            const totalBoxLabel=recehCount
-              ?formatNum(jo.totalBox)+" BOX ("+formatNum(normalBox)+" BOX + "+formatNum(recehCount)+" RECEH)"
-              :formatNum(jo.totalBox)+" BOX @"+formatNum(it.pcsPerBox);
-            const pct=Number(it.target)>0?(Number(it.totalPcs||0)/Number(it.target)*100):0;
-            const rows=jo.lineSplit?.enabled?[{label:"A",value:"",headerOnly:true}]:[{label:"A",value:formatNum(jo.boxA)+" BOX @"+formatNum(it.pcsPerBox)+" = "+formatNum(jo.pcsA)+" PCS"}];
-            if(jo.lineSplit?.enabled)rows.push(...buatBarisPembagianLineWaFg(jo,"A",it.pcsPerBox));
-            if(jo.lineSplit?.enabled&&(jo.boxB>0||recehB.length))rows.push({label:"B",value:"",headerOnly:true});
-            else if(jo.boxB>0||recehB.length)rows.push({label:"B",value:formatNum(jo.boxB)+" BOX @"+formatNum(it.pcsPerBox)+" = "+formatNum(jo.pcsB)+" PCS"});
-            if(jo.lineSplit?.enabled&&(jo.boxB>0||recehB.length))rows.push(...buatBarisPembagianLineWaFg(jo,"B",it.pcsPerBox));
-            if(!jo.lineSplit?.enabled&&recehA.length)rows.push({label:"RECEH A",value:recehA.length+" BOX ("+recehA.map(formatNum).join(" + ")+") = "+formatNum(jo.pcsRecehA)+" PCS"});
-            if(!jo.lineSplit?.enabled&&recehB.length)rows.push({label:"RECEH B",value:recehB.length+" BOX ("+recehB.map(formatNum).join(" + ")+") = "+formatNum(jo.pcsRecehB)+" PCS"});
-            rows.push({label:"TOTAL",value:totalBoxLabel+" = "+formatNum(jo.totalPcs)+" PCS | "+pct.toFixed(2)+"%",bold:true});
-            if(it.gapNote)rows.push({label:"NOTE",value:it.gapNote,bold:true,noCode:true});
-            wa+=formatWhatsAppQtyRows(rows)+"\n";
+            wa+="TARGET : "+formatNum(it.target)+"\n";
+            wa+="HASIL\n";
+            if(jobs.length>1||multipleProducts){
+              const pct=Number(it.target)>0?(Number(it.totalPcs||0)/Number(it.target)*100):0;
+              jobs.forEach((jo,jobIndex)=>{
+                wa+="*"+jo.jobOrder+"*\n";
+                const hasilRows=[];
+                if(jo.lineSplit?.enabled)hasilRows.push({label:"A",value:"",headerOnly:true});
+                else if(jo.boxA>0)hasilRows.push({label:"A",value:formatNum(jo.boxA)+" BOX @"+formatNum(it.pcsPerBox)+" = "+formatNum(jo.pcsA)+" PCS"});
+                if(jo.lineSplit?.enabled)hasilRows.push(...buatBarisPembagianLineWaFg(jo,"A",it.pcsPerBox));
+                if(jo.lineSplit?.enabled&&(jo.boxB>0||jo.recehBBoxes.length))hasilRows.push({label:"B",value:"",headerOnly:true});
+                else if(jo.boxB>0)hasilRows.push({label:"B",value:formatNum(jo.boxB)+" BOX @"+formatNum(it.pcsPerBox)+" = "+formatNum(jo.pcsB)+" PCS"});
+                if(jo.lineSplit?.enabled&&(jo.boxB>0||jo.recehBBoxes.length))hasilRows.push(...buatBarisPembagianLineWaFg(jo,"B",it.pcsPerBox));
+                if(!jo.lineSplit?.enabled&&jo.recehABoxes.length)hasilRows.push({label:"RECEH A",value:jo.recehABoxes.length+" BOX ("+jo.recehABoxes.map(formatNum).join(" + ")+") = "+formatNum(jo.pcsRecehA)+" PCS"});
+                if(!jo.lineSplit?.enabled&&jo.recehBBoxes.length)hasilRows.push({label:"RECEH B",value:jo.recehBBoxes.length+" BOX ("+jo.recehBBoxes.map(formatNum).join(" + ")+") = "+formatNum(jo.pcsRecehB)+" PCS"});
+                const totalSuffix=multipleProducts&&jobIndex===jobs.length-1?" | "+pct.toFixed(2)+"%":"";
+                hasilRows.push({label:"TOTAL",value:formatTotalBoxJoFg(jo)+" = "+formatNum(jo.totalPcs)+" PCS"+totalSuffix,bold:true});
+                wa+=formatWhatsAppQtyRows(hasilRows)+"\n\n";
+              });
+              if(!multipleProducts)wa+="*"+String.fromCharCode(96)+"TOTAL FG : "+formatNum(it.totalPcs)+" PCS | "+pct.toFixed(2)+"%"+String.fromCharCode(96)+"*\n";
+              if(it.gapNote)wa+="*NOTE : "+it.gapNote+"*\n";
+            }else{
+              const jo=jobs[0];
+              const recehA=jo.recehABoxes||[];
+              const recehB=jo.recehBBoxes||[];
+              const recehCount=recehA.length+recehB.length;
+              const normalBox=jo.boxA+jo.boxB;
+              const totalBoxLabel=recehCount
+                ?formatNum(jo.totalBox)+" BOX ("+formatNum(normalBox)+" BOX + "+formatNum(recehCount)+" RECEH)"
+                :formatNum(jo.totalBox)+" BOX @"+formatNum(it.pcsPerBox);
+              const pct=Number(it.target)>0?(Number(it.totalPcs||0)/Number(it.target)*100):0;
+              const rows=jo.lineSplit?.enabled?[{label:"A",value:"",headerOnly:true}]:[{label:"A",value:formatNum(jo.boxA)+" BOX @"+formatNum(it.pcsPerBox)+" = "+formatNum(jo.pcsA)+" PCS"}];
+              if(jo.lineSplit?.enabled)rows.push(...buatBarisPembagianLineWaFg(jo,"A",it.pcsPerBox));
+              if(jo.lineSplit?.enabled&&(jo.boxB>0||recehB.length))rows.push({label:"B",value:"",headerOnly:true});
+              else if(jo.boxB>0||recehB.length)rows.push({label:"B",value:formatNum(jo.boxB)+" BOX @"+formatNum(it.pcsPerBox)+" = "+formatNum(jo.pcsB)+" PCS"});
+              if(jo.lineSplit?.enabled&&(jo.boxB>0||recehB.length))rows.push(...buatBarisPembagianLineWaFg(jo,"B",it.pcsPerBox));
+              if(!jo.lineSplit?.enabled&&recehA.length)rows.push({label:"RECEH A",value:recehA.length+" BOX ("+recehA.map(formatNum).join(" + ")+") = "+formatNum(jo.pcsRecehA)+" PCS"});
+              if(!jo.lineSplit?.enabled&&recehB.length)rows.push({label:"RECEH B",value:recehB.length+" BOX ("+recehB.map(formatNum).join(" + ")+") = "+formatNum(jo.pcsRecehB)+" PCS"});
+              rows.push({label:"TOTAL",value:totalBoxLabel+" = "+formatNum(jo.totalPcs)+" PCS | "+pct.toFixed(2)+"%",bold:true});
+              if(it.gapNote)rows.push({label:"NOTE",value:it.gapNote,bold:true,noCode:true});
+              wa+=formatWhatsAppQtyRows(rows)+"\n";
+            }
           }
-          }        });
         if(multipleProducts){
           const pct=group.totalTarget>0?(group.totalPcs/group.totalTarget*100):0;
           wa+="*"+String.fromCharCode(96)+"TOTAL PRODUKSI KEPALA LINE : "+formatNum(group.totalPcs)+" PCS | "+pct.toFixed(2)+"%"+String.fromCharCode(96)+"*\n\n";
