@@ -6749,7 +6749,7 @@
                 it.lineJoRows.filter(row=>row.jobOrder===jo.jobOrder).forEach(row=>{
                   const label=(row.lot==="B"?"Lot B":"Lot A")+" • "+row.line;
                   const normal=Number(row.boxQty??(row.type==="normal"?row.quantity:0))||0;
-                  const recehText=String(row.recehQty??(row.type==="receh"?row.quantity:"")||"");
+                  const recehText=String((row.recehQty??(row.type==="receh"?row.quantity:""))||"");
                   const recehValues=recehText?recehText.split("+").map(Number).filter(x=>x>0):[];
                   const parts=[];
                   if(normal)parts.push(formatNum(normal)+" BOX @"+formatNum(it.pcsPerBox)+" = "+formatNum(normal*it.pcsPerBox)+" PCS");
@@ -6846,7 +6846,7 @@
               hasilRows.push({label:lot,headerOnly:true});
               lotRows.forEach(row=>{
                 const normal=Number(row.boxQty??(row.type==="normal"?row.quantity:0))||0;
-                const recehText=String(row.recehQty??(row.type==="receh"?row.quantity:"")||"");
+                const recehText=String((row.recehQty??(row.type==="receh"?row.quantity:""))||"");
                 const recehValues=recehText?recehText.split("+").map(Number).filter(x=>x>0):[];
                 const parts=[];
                 if(normal)parts.push(formatNum(normal)+" BOX @"+formatNum(it.pcsPerBox));
@@ -6857,7 +6857,7 @@
             });
             const normalBox=it.lineJoRows.reduce((sum,row)=>sum+(Number(row.boxQty??(row.type==="normal"?row.quantity:0))||0),0);
             const recehCount=it.lineJoRows.reduce((sum,row)=>{
-              const value=String(row.recehQty??(row.type==="receh"?row.quantity:"")||"");
+              const value=String((row.recehQty??(row.type==="receh"?row.quantity:""))||"");
               return sum+(value?value.split("+").filter(x=>Number(x)>0).length:0);
             },0);
             const totalBox=normalBox+recehCount;
