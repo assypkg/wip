@@ -5549,7 +5549,9 @@
       return draft;
     }
     function pulihkanDraftPembagianLineFg(draft){
-      let visibleCount=Math.min(4,Math.max(1,Number(draft?.visibleCount)||1));
+      const hasVisibleCount= draft?.visibleCount!==undefined && draft?.visibleCount!==null &&
+        Number.isFinite(Number(draft.visibleCount));
+      let visibleCount=Math.min(4,Math.max(1,hasVisibleCount?Number(draft.visibleCount):1));
       [1,2,3,4].forEach(index=>{
         const item=draft?.[index];
         if(!item)return;
@@ -5568,7 +5570,7 @@
           if(receh)receh.value=value.receh??"";
           if(String(value.box??"").trim()||String(value.receh??"").trim())hasSavedContent=true;
         }));
-        if(hasSavedContent)visibleCount=Math.max(visibleCount,index);
+        if(!hasVisibleCount&&hasSavedContent)visibleCount=Math.max(visibleCount,index);
         terapkanTampilanPembagianLineFg(index);
       });
       aturJumlahTampilanPembagianLineFg(visibleCount,false);
@@ -5623,6 +5625,11 @@
         ["L01","L02"].forEach(line=>{const el=document.getElementById(idNamaLineFg(index,line));if(el)el.value="";});
       }
       terapkanTampilanPembagianLineFg(index);
+      if(!enabled&&index>1){
+        // Jika pembagian JO 2/3/4 dinonaktifkan, tutup JO tersebut beserta
+        // JO sesudahnya agar urutan penambahan tetap berjenjang.
+        aturJumlahTampilanPembagianLineFg(index-1,false);
+      }
       hitungPreviewFg();
       simpanDraftLokal();
     }
@@ -6205,7 +6212,12 @@
       perbaruiInfoIstirahatOvertimeFg();
       document.getElementById("fgPcsPerBox").value=item.pcsPerBox||"";
       fgPcsPerBoxAutoFilled=false;
-      aturJumlahTampilanPembagianLineFg(jobs.length||1,false);
+      let visibleLineSplitJoCount=1;
+      for(let index=2;index<=Math.min(4,jobs.length);index++){
+        if(jobs[index-1]?.lineSplit?.enabled)visibleLineSplitJoCount=index;
+        else break;
+      }
+      aturJumlahTampilanPembagianLineFg(visibleLineSplitJoCount,false);
       [1,2,3,4].forEach(index=>{
         const jo=jobs[index-1];
         const suffix=index===1?"":String(index);
