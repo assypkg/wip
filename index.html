@@ -2853,10 +2853,23 @@
           <div style="font-size:.68rem;color:var(--text-muted);line-height:1.5;margin-bottom:8px;">
             Atur pembagian hasil untuk masing-masing Job Order. Aktifkan hanya pada JO yang memiliki hasil dari lebih dari satu line.
           </div>
-          <div id="fgLineSplitMount1"></div>
-          <div id="fgLineSplitMount2"></div>
-          <div id="fgLineSplitMount3"></div>
-          <div id="fgLineSplitMount4"></div>
+          <div id="fgLineSplitJo1Wrap">
+            <div id="fgLineSplitMount1"></div>
+          </div>
+          <div id="fgLineSplitJo2Wrap" style="display:none;">
+            <div id="fgLineSplitMount2"></div>
+          </div>
+          <div id="fgLineSplitJo3Wrap" style="display:none;">
+            <div id="fgLineSplitMount3"></div>
+          </div>
+          <div id="fgLineSplitJo4Wrap" style="display:none;">
+            <div id="fgLineSplitMount4"></div>
+          </div>
+          <div style="display:flex;justify-content:flex-start;margin-top:9px;">
+            <button type="button" class="btn btn-outline" id="fgAddLineSplitJoBtn" style="min-height:36px;padding:7px 12px;font-size:.72rem;" onclick="tambahPembagianLineJoFg()" aria-controls="fgLineSplitJo2Wrap">
+              ＋ Tambah JO 2
+            </button>
+          </div>
         </div>
 
         <!-- RINCIAN HASIL PER LINE DAN JOB ORDER (OPSIONAL) -->
@@ -5474,6 +5487,26 @@
       simpanDraftLokal();
     }
 
+    let fgLineSplitVisibleCount=1;
+    function aturJumlahTampilanPembagianLineFg(count,saveDraft=true){
+      const visibleCount=Math.min(4,Math.max(1,Number(count)||1));
+      fgLineSplitVisibleCount=visibleCount;
+      [1,2,3,4].forEach(index=>{
+        const wrapper=document.getElementById("fgLineSplitJo"+index+"Wrap");
+        if(wrapper)wrapper.style.display=index<=visibleCount?"block":"none";
+      });
+      const button=document.getElementById("fgAddLineSplitJoBtn");
+      if(button){
+        button.style.display=visibleCount<4?"inline-flex":"none";
+        button.textContent=visibleCount<4?"＋ Tambah JO "+(visibleCount+1):"";
+        button.setAttribute("aria-controls",visibleCount<4?"fgLineSplitJo"+(visibleCount+1)+"Wrap":"");
+      }
+      if(saveDraft)simpanDraftLokal();
+    }
+    function tambahPembagianLineJoFg(){
+      if(fgLineSplitVisibleCount>=4)return;
+      aturJumlahTampilanPembagianLineFg(fgLineSplitVisibleCount+1,true);
+    }
     function suffixPembagianLineFg(index){return index===1?"":String(index);}
     function idPembagianLineFg(index,lot,kind,line){return "fgLine"+lot+kind+line+suffixPembagianLineFg(index);}
     function idNamaLineFg(index,line){return "fgLineName"+line+suffixPembagianLineFg(index);}
@@ -5490,12 +5523,55 @@
       const suffix=suffixPembagianLineFg(index);
       return "<div style='grid-column:1/-1;border:1px solid #cbd5e1;border-radius:9px;padding:10px;margin-top:8px;background:#f8fafc;'><label style='display:flex;align-items:center;gap:8px;margin:0;font-weight:800;color:var(--navy);'><input type='checkbox' class='fg-option-toggle' id='fgLineSplitEnabled"+suffix+"' onchange='togglePembagianLineFg("+index+")' style='width:18px;min-height:18px;margin:0;flex:0 0 auto;' /><span class='fg-option-toggle-ui' aria-hidden='true'></span><span>PEMBAGIAN HASIL PRODUKSI PER LINE — JO "+index+" (OPSIONAL)</span></label><div id='fgLineSplitFields"+suffix+"' style='display:none;margin-top:8px;'><div style='font-size:.76rem;font-weight:900;color:var(--navy);margin:4px 0 6px;'>NAMA LINE</div><div class='fg-second-jo-grid'><div><label for='fgLineNameL01"+suffix+"'>Nama Line 1</label><input type='text' id='fgLineNameL01"+suffix+"' placeholder='Isi nama line' oninput='hitungPreviewFg();simpanDraftLokal();' /></div><div><label for='fgLineNameL02"+suffix+"'>Nama Line 2</label><input type='text' id='fgLineNameL02"+suffix+"' placeholder='Isi nama line' oninput='hitungPreviewFg();simpanDraftLokal();' /></div></div>"+lot("A")+lot("B")+"<div style='font-size:.67rem;color:var(--text-muted);margin-top:7px;'>Nama line berlaku untuk Lot A dan Lot B. Qty per Box mengikuti kalkulator utama. Receh diisi per line; pisahkan beberapa box dengan tanda +.</div></div><div id='fgLineSplitHint"+suffix+"' style='font-size:.67rem;color:var(--text-muted);margin-top:6px;'>Kondisi normal: biarkan tidak dicentang. Input Lot A/B dan receh menggunakan form biasa.</div></div>";
     }
-    function inisialisasiFormPembagianLineFg(){[1,2,3,4].forEach(index=>{const mount=document.getElementById("fgLineSplitMount"+index);if(mount)mount.innerHTML=buatHtmlPembagianLineFg(index);terapkanTampilanPembagianLineFg(index);});}
+    function inisialisasiFormPembagianLineFg(){
+      [1,2,3,4].forEach(index=>{
+        const mount=document.getElementById("fgLineSplitMount"+index);
+        if(mount)mount.innerHTML=buatHtmlPembagianLineFg(index);
+        terapkanTampilanPembagianLineFg(index);
+      });
+      aturJumlahTampilanPembagianLineFg(1,false);
+    }
     function ambilDraftPembagianLineFg(){
-      const draft={};[1,2,3,4].forEach(index=>{const item={enabled:!!document.getElementById("fgLineSplitEnabled"+suffixPembagianLineFg(index))?.checked,lineNames:ambilNamaLinePembagianFg(index),values:{}};["A","B"].forEach(lot=>{item.values[lot]={};["L01","L02"].forEach(line=>{item.values[lot][line]={box:document.getElementById(idPembagianLineFg(index,lot,"Box",line))?.value||"",receh:document.getElementById(idPembagianLineFg(index,lot,"Receh",line))?.value||""};});});draft[index]=item;});return draft;
+      const draft={visibleCount:fgLineSplitVisibleCount};
+      [1,2,3,4].forEach(index=>{
+        const item={enabled:!!document.getElementById("fgLineSplitEnabled"+suffixPembagianLineFg(index))?.checked,lineNames:ambilNamaLinePembagianFg(index),values:{}};
+        ["A","B"].forEach(lot=>{
+          item.values[lot]={};
+          ["L01","L02"].forEach(line=>{
+            item.values[lot][line]={
+              box:document.getElementById(idPembagianLineFg(index,lot,"Box",line))?.value||"",
+              receh:document.getElementById(idPembagianLineFg(index,lot,"Receh",line))?.value||""
+            };
+          });
+        });
+        draft[index]=item;
+      });
+      return draft;
     }
     function pulihkanDraftPembagianLineFg(draft){
-      [1,2,3,4].forEach(index=>{const item=draft?.[index];if(!item)return;const check=document.getElementById("fgLineSplitEnabled"+suffixPembagianLineFg(index));if(check)check.checked=!!item.enabled;["L01","L02"].forEach(line=>{const el=document.getElementById(idNamaLineFg(index,line));if(el)el.value=item.lineNames?.[line]??"";});["A","B"].forEach(lot=>["L01","L02"].forEach(line=>{const value=item.values?.[lot]?.[line]||{};const box=document.getElementById(idPembagianLineFg(index,lot,"Box",line));const receh=document.getElementById(idPembagianLineFg(index,lot,"Receh",line));if(box)box.value=value.box??"";if(receh)receh.value=value.receh??"";}));terapkanTampilanPembagianLineFg(index);});
+      let visibleCount=Math.min(4,Math.max(1,Number(draft?.visibleCount)||1));
+      [1,2,3,4].forEach(index=>{
+        const item=draft?.[index];
+        if(!item)return;
+        const check=document.getElementById("fgLineSplitEnabled"+suffixPembagianLineFg(index));
+        if(check)check.checked=!!item.enabled;
+        ["L01","L02"].forEach(line=>{
+          const el=document.getElementById(idNamaLineFg(index,line));
+          if(el)el.value=item.lineNames?.[line]??"";
+        });
+        let hasSavedContent=!!item.enabled||["L01","L02"].some(line=>String(item.lineNames?.[line]||"").trim());
+        ["A","B"].forEach(lot=>["L01","L02"].forEach(line=>{
+          const value=item.values?.[lot]?.[line]||{};
+          const box=document.getElementById(idPembagianLineFg(index,lot,"Box",line));
+          const receh=document.getElementById(idPembagianLineFg(index,lot,"Receh",line));
+          if(box)box.value=value.box??"";
+          if(receh)receh.value=value.receh??"";
+          if(String(value.box??"").trim()||String(value.receh??"").trim())hasSavedContent=true;
+        }));
+        if(hasSavedContent)visibleCount=Math.max(visibleCount,index);
+        terapkanTampilanPembagianLineFg(index);
+      });
+      aturJumlahTampilanPembagianLineFg(visibleCount,false);
     }
     function dataPembagianLineFgDariInput(index){
       const enabled=!!document.getElementById("fgLineSplitEnabled"+suffixPembagianLineFg(index))?.checked;
@@ -5809,7 +5885,10 @@
       ["L01","L02"].forEach(line=>{const el=document.getElementById(idNamaLineFg(index,line));if(el)el.value="";});
       ["A","B"].forEach(lot=>["L01","L02"].forEach(line=>{const box=document.getElementById(idPembagianLineFg(index,lot,"Box",line)),receh=document.getElementById(idPembagianLineFg(index,lot,"Receh",line));if(box)box.value="";if(receh)receh.value="";}));terapkanTampilanPembagianLineFg(index);
     }
-    function resetSemuaFormPembagianLineFg(){[1,2,3,4].forEach(resetFormPembagianLineFg);}
+    function resetSemuaFormPembagianLineFg(){
+      [1,2,3,4].forEach(resetFormPembagianLineFg);
+      aturJumlahTampilanPembagianLineFg(1,false);
+    }
 
     function parseRecehFg(value) {
       return String(value || "").split("+").map(v => Number(v.trim())).filter(v => Number.isFinite(v) && v > 0);
@@ -6126,6 +6205,7 @@
       perbaruiInfoIstirahatOvertimeFg();
       document.getElementById("fgPcsPerBox").value=item.pcsPerBox||"";
       fgPcsPerBoxAutoFilled=false;
+      aturJumlahTampilanPembagianLineFg(jobs.length||1,false);
       [1,2,3,4].forEach(index=>{
         const jo=jobs[index-1];
         const suffix=index===1?"":String(index);
@@ -6177,6 +6257,7 @@
       });
       ["fgBoxA","fgBoxB","fgRecehAQty","fgRecehBQty"].forEach(id=>{const el=document.getElementById(id);if(el)el.value="";});
       [2,3,4].forEach(resetFormPembagianLineFg);resetFormPembagianLineFg(1);
+      aturJumlahTampilanPembagianLineFg(1,false);
       document.getElementById("fgSecondJoPanel").open=false;
       document.getElementById("fgThirdJoPanel").open=false;
       document.getElementById("fgFourthJoPanel").open=false;
