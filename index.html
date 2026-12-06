@@ -2847,6 +2847,41 @@
           </div>
         </div>
 
+        <!-- OPSI PEMBAGIAN HASIL PER LINE & RINCIAN LINE/JOB ORDER -->
+        <div id="fgLineSplitOptionsSection" style="grid-column:1/-1;margin-top:10px;">
+          <div style="font-size:.76rem;font-weight:900;color:var(--navy);margin:0 0 6px;">PEMBAGIAN HASIL PRODUKSI PER LINE</div>
+          <div style="font-size:.68rem;color:var(--text-muted);line-height:1.5;margin-bottom:8px;">
+            Atur pembagian hasil untuk masing-masing Job Order. Aktifkan hanya pada JO yang memiliki hasil dari lebih dari satu line.
+          </div>
+          <div id="fgLineSplitMount1"></div>
+          <div id="fgLineSplitMount2"></div>
+          <div id="fgLineSplitMount3"></div>
+          <div id="fgLineSplitMount4"></div>
+        </div>
+
+        <!-- RINCIAN HASIL PER LINE DAN JOB ORDER (OPSIONAL) -->
+        <div id="fgLineJoOptionCard" style="margin-top:12px;border:1px solid var(--border);border-radius:10px;padding:12px;background:#f8fafc;">
+          <label style="display:flex;align-items:flex-start;gap:9px;margin:0;font-weight:850;color:var(--navy);">
+            <input type="checkbox" id="fgLineJoModeToggle" style="width:18px;min-height:18px;margin:2px 0 0;flex:0 0 auto;" onchange="toggleModeRincianLineJoFg(this.checked)" />
+            <span>Gunakan rincian hasil per Line &amp; Job Order (Opsional)</span>
+          </label>
+          <div style="font-size:.7rem;color:var(--text-muted);line-height:1.5;margin:6px 0 9px 27px;">
+            Aktifkan bila satu kepala line menangani beberapa line dan satu Lot dapat berisi hasil dari JO yang berbeda. Mode input FG biasa tetap digunakan bila opsi ini tidak dicentang.
+          </div>
+          <div id="fgLineJoInputArea" style="display:none;">
+            <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;margin:9px 0;">
+              <div style="font-size:.74rem;font-weight:850;color:var(--navy);">RINCIAN BARIS HASIL</div>
+              <button type="button" class="btn btn-outline" style="padding:7px 10px;font-size:.7rem;" onclick="tambahRincianLineJoFg()">＋ Tambah Baris</button>
+            </div>
+            <datalist id="fgLineJoJobOrderOptions"></datalist>
+            <div id="fgLineJoRowsContainer" style="display:grid;gap:9px;"></div>
+            <div id="fgLineJoSettingsContainer" style="display:grid;gap:9px;margin-top:12px;"></div>
+            <div id="fgLineJoPreview" style="margin-top:10px;padding:9px 10px;border:1px solid #cfe0d5;border-radius:8px;background:#f0f7f2;font-size:.72rem;line-height:1.55;color:#315c46;">
+              Isi Lot, nama line, nomor JO, dan jumlah untuk melihat total rincian.
+            </div>
+          </div>
+        </div>
+
         <div class="calc-panel">
           <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:4px; margin-bottom:8px;">
             <label style="color:var(--emerald); margin:0;">🧮 HASIL JOB ORDER PERTAMA</label>
@@ -2884,7 +2919,6 @@
             </div>
           </div>
 
-          <div id="fgLineSplitMount1"></div>
           <div id="fgBreakdownPreview" style="margin-top:8px; font-size:0.74rem; color:var(--emerald); font-weight:700; background:#fff; padding:8px 10px; border-radius:8px; border:1px solid #a5d6a7;">
             A : 0 BOX @550 = 0 &nbsp;|&nbsp; B : 0 BOX @550 = 0
           </div>
@@ -2919,7 +2953,6 @@
                 <small>Setiap angka = 1 box receh.</small>
               </div>
             </div>
-            <div id="fgLineSplitMount2"></div>
             <div id="fgJo2BreakdownPreview" class="fg-second-jo-preview">Hasil JO 2 akan tampil di sini setelah diisi.</div>
             <details class="fg-second-jo fg-extra-jo" id="fgThirdJoPanel">
               <summary>＋ Tambah Job Order ke-3</summary>
@@ -2935,7 +2968,6 @@
                   <div><label>Receh Lot A JO 3 (PCS)</label><input type="text" inputmode="text" id="fgRecehAQty3" placeholder="Misal: 100+250" oninput="this.value=this.value.replace(/[^0-9+]/g,'').replace(/\+{2,}/g,'+'); hitungPreviewFg(); simpanDraftLokal();" /><small>Setiap angka = 1 box receh.</small></div>
                   <div><label>Receh Lot B JO 3 (PCS)</label><input type="text" inputmode="text" id="fgRecehBQty3" placeholder="Misal: 100+250" oninput="this.value=this.value.replace(/[^0-9+]/g,'').replace(/\+{2,}/g,'+'); hitungPreviewFg(); simpanDraftLokal();" /><small>Setiap angka = 1 box receh.</small></div>
                 </div>
-                <div id="fgLineSplitMount3"></div>
                 <div id="fgJo3BreakdownPreview" class="fg-second-jo-preview">Hasil JO 3 akan tampil di sini setelah diisi.</div>
               </div>
             </details>
@@ -2953,35 +2985,13 @@
                   <div><label>Receh Lot A JO 4 (PCS)</label><input type="text" inputmode="text" id="fgRecehAQty4" placeholder="Misal: 100+250" oninput="this.value=this.value.replace(/[^0-9+]/g,'').replace(/\+{2,}/g,'+'); hitungPreviewFg(); simpanDraftLokal();" /><small>Setiap angka = 1 box receh.</small></div>
                   <div><label>Receh Lot B JO 4 (PCS)</label><input type="text" inputmode="text" id="fgRecehBQty4" placeholder="Misal: 100+250" oninput="this.value=this.value.replace(/[^0-9+]/g,'').replace(/\+{2,}/g,'+'); hitungPreviewFg(); simpanDraftLokal();" /><small>Setiap angka = 1 box receh.</small></div>
                 </div>
-                <div id="fgLineSplitMount4"></div>
                 <div id="fgJo4BreakdownPreview" class="fg-second-jo-preview">Hasil JO 4 akan tampil di sini setelah diisi.</div>
               </div>
             </details>
           </div>
         </details>
 
-        <!-- RINCIAN HASIL PER LINE DAN JOB ORDER (OPSIONAL) -->
-        <div id="fgLineJoOptionCard" style="margin-top:12px;border:1px solid var(--border);border-radius:10px;padding:12px;background:#f8fafc;">
-          <label style="display:flex;align-items:flex-start;gap:9px;margin:0;font-weight:850;color:var(--navy);">
-            <input type="checkbox" id="fgLineJoModeToggle" style="width:18px;min-height:18px;margin:2px 0 0;flex:0 0 auto;" onchange="toggleModeRincianLineJoFg(this.checked)" />
-            <span>Gunakan rincian hasil per Line &amp; Job Order (Opsional)</span>
-          </label>
-          <div style="font-size:.7rem;color:var(--text-muted);line-height:1.5;margin:6px 0 9px 27px;">
-            Aktifkan bila satu kepala line menangani beberapa line dan satu Lot dapat berisi hasil dari JO yang berbeda. Mode input FG biasa tetap digunakan bila opsi ini tidak dicentang.
-          </div>
-          <div id="fgLineJoInputArea" style="display:none;">
-            <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;margin:9px 0;">
-              <div style="font-size:.74rem;font-weight:850;color:var(--navy);">RINCIAN BARIS HASIL</div>
-              <button type="button" class="btn btn-outline" style="padding:7px 10px;font-size:.7rem;" onclick="tambahRincianLineJoFg()">＋ Tambah Baris</button>
-            </div>
-            <datalist id="fgLineJoJobOrderOptions"></datalist>
-            <div id="fgLineJoRowsContainer" style="display:grid;gap:9px;"></div>
-            <div id="fgLineJoSettingsContainer" style="display:grid;gap:9px;margin-top:12px;"></div>
-            <div id="fgLineJoPreview" style="margin-top:10px;padding:9px 10px;border:1px solid #cfe0d5;border-radius:8px;background:#f0f7f2;font-size:.72rem;line-height:1.55;color:#315c46;">
-              Isi Lot, nama line, nomor JO, dan jumlah untuk melihat total rincian.
-            </div>
-          </div>
-        </div>
+
 
         <button type="button" id="btnSubmitFg" class="btn btn-emerald" style="margin-top:12px;" onclick="simpanItemFg()">
           ✅ TAMBAHKAN KE LAPORAN FINISH GOOD
@@ -5478,7 +5488,7 @@
       const line=(lot,name)=>"<div style='border:1px solid #dbe2ed;border-radius:8px;padding:8px;background:#fff;'><b style='display:block;font-size:.72rem;color:var(--navy);margin-bottom:6px;'>Line "+(name==="L01"?"1":"2")+"</b><div class='fg-second-jo-grid'>"+field(lot,"Box",name,"Line "+(name==="L01"?"1":"2")+" — Jumlah Box","Contoh: 5")+field(lot,"Receh",name,"Line "+(name==="L01"?"1":"2")+" — Receh (PCS)","Contoh: 352+500","Setiap angka = 1 box receh.")+"</div></div>";
       const lot=key=>"<div style='margin-top:9px;'><div style='font-size:.76rem;font-weight:900;color:var(--navy);margin-bottom:6px;'>LOT "+key+"</div><div class='fg-second-jo-grid'>"+line(key,"L01")+line(key,"L02")+"</div></div>";
       const suffix=suffixPembagianLineFg(index);
-      return "<div style='grid-column:1/-1;border:1px solid #cbd5e1;border-radius:9px;padding:10px;margin-top:8px;background:#f8fafc;'><label style='display:flex;align-items:center;gap:8px;margin:0;font-weight:800;color:var(--navy);'><input type='checkbox' class='fg-option-toggle' id='fgLineSplitEnabled"+suffix+"' onchange='togglePembagianLineFg("+index+")' style='width:18px;min-height:18px;margin:0;flex:0 0 auto;' /><span class='fg-option-toggle-ui' aria-hidden='true'></span><span>PEMBAGIAN HASIL PRODUKSI PER LINE (OPSIONAL)</span></label><div id='fgLineSplitFields"+suffix+"' style='display:none;margin-top:8px;'><div style='font-size:.76rem;font-weight:900;color:var(--navy);margin:4px 0 6px;'>NAMA LINE</div><div class='fg-second-jo-grid'><div><label for='fgLineNameL01"+suffix+"'>Nama Line 1</label><input type='text' id='fgLineNameL01"+suffix+"' placeholder='Isi nama line' oninput='hitungPreviewFg();simpanDraftLokal();' /></div><div><label for='fgLineNameL02"+suffix+"'>Nama Line 2</label><input type='text' id='fgLineNameL02"+suffix+"' placeholder='Isi nama line' oninput='hitungPreviewFg();simpanDraftLokal();' /></div></div>"+lot("A")+lot("B")+"<div style='font-size:.67rem;color:var(--text-muted);margin-top:7px;'>Nama line berlaku untuk Lot A dan Lot B. Qty per Box mengikuti kalkulator utama. Receh diisi per line; pisahkan beberapa box dengan tanda +.</div></div><div id='fgLineSplitHint"+suffix+"' style='font-size:.67rem;color:var(--text-muted);margin-top:6px;'>Kondisi normal: biarkan tidak dicentang. Input Lot A/B dan receh menggunakan form biasa.</div></div>";
+      return "<div style='grid-column:1/-1;border:1px solid #cbd5e1;border-radius:9px;padding:10px;margin-top:8px;background:#f8fafc;'><label style='display:flex;align-items:center;gap:8px;margin:0;font-weight:800;color:var(--navy);'><input type='checkbox' class='fg-option-toggle' id='fgLineSplitEnabled"+suffix+"' onchange='togglePembagianLineFg("+index+")' style='width:18px;min-height:18px;margin:0;flex:0 0 auto;' /><span class='fg-option-toggle-ui' aria-hidden='true'></span><span>PEMBAGIAN HASIL PRODUKSI PER LINE — JO "+index+" (OPSIONAL)</span></label><div id='fgLineSplitFields"+suffix+"' style='display:none;margin-top:8px;'><div style='font-size:.76rem;font-weight:900;color:var(--navy);margin:4px 0 6px;'>NAMA LINE</div><div class='fg-second-jo-grid'><div><label for='fgLineNameL01"+suffix+"'>Nama Line 1</label><input type='text' id='fgLineNameL01"+suffix+"' placeholder='Isi nama line' oninput='hitungPreviewFg();simpanDraftLokal();' /></div><div><label for='fgLineNameL02"+suffix+"'>Nama Line 2</label><input type='text' id='fgLineNameL02"+suffix+"' placeholder='Isi nama line' oninput='hitungPreviewFg();simpanDraftLokal();' /></div></div>"+lot("A")+lot("B")+"<div style='font-size:.67rem;color:var(--text-muted);margin-top:7px;'>Nama line berlaku untuk Lot A dan Lot B. Qty per Box mengikuti kalkulator utama. Receh diisi per line; pisahkan beberapa box dengan tanda +.</div></div><div id='fgLineSplitHint"+suffix+"' style='font-size:.67rem;color:var(--text-muted);margin-top:6px;'>Kondisi normal: biarkan tidak dicentang. Input Lot A/B dan receh menggunakan form biasa.</div></div>";
     }
     function inisialisasiFormPembagianLineFg(){[1,2,3,4].forEach(index=>{const mount=document.getElementById("fgLineSplitMount"+index);if(mount)mount.innerHTML=buatHtmlPembagianLineFg(index);terapkanTampilanPembagianLineFg(index);});}
     function ambilDraftPembagianLineFg(){
