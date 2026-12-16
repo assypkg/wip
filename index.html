@@ -7082,10 +7082,7 @@
             }
           }
         });
-        if(multipleProducts){
-          const pct=group.totalTarget>0?(group.totalPcs/group.totalTarget*100):0;
-          wa+="*TOTAL PRODUKSI : "+formatNum(group.totalPcs)+" PCS | "+pct.toFixed(2)+"%*\n\n";
-        }else wa+="\n";
+        wa+="\n";
       });
 
       const includeWip=document.getElementById("mergeWipToggle").checked;
