@@ -7016,7 +7016,7 @@
                   const pcs=normal*(Number(it.pcsPerBox)||0)+recehValues.reduce((sum,value)=>sum+value,0);
                   return {label:String(row.line||"").trim(),value:parts.join(" + ")+" = "+formatNum(pcs)+" PCS"};
                 });
-                wa+=formatWhatsAppQtyRows(hasilRows)+"\n";
+                wa+=formatWhatsAppQtyRows(hasilRows,{plainText:true})+"\n";
               });
               wa+="\n";
             });
@@ -7032,7 +7032,7 @@
               :formatNum(totalBox)+" BOX @"+formatNum(it.pcsPerBox);
             const totalRows=[{label:"TOTAL",value:totalBoxLabel+" = "+formatNum(it.totalPcs)+" PCS | "+pct.toFixed(2)+"%",bold:true}];
             if(it.gapNote)totalRows.push({label:"NOTE",value:it.gapNote,bold:true,noCode:true});
-            wa+=formatWhatsAppQtyRows(totalRows)+"\n";
+            wa+=formatWhatsAppQtyRows(totalRows,{plainText:true})+"\n"+(multipleProducts&&it.gapNote?"\n":"");
           }else{
             wa+="DURASI  : "+it.duration+"\n";
             if(it.manpowerAdjusted&&Number(it.manpowerActualOperators)>0){
@@ -7055,10 +7055,10 @@
                 if(!jo.lineSplit?.enabled&&jo.recehBBoxes.length)hasilRows.push({label:"RECEH B",value:jo.recehBBoxes.length+" BOX ("+jo.recehBBoxes.map(formatNum).join(" + ")+") = "+formatNum(jo.pcsRecehB)+" PCS"});
                 const totalSuffix=multipleProducts&&jobIndex===jobs.length-1?" | "+pct.toFixed(2)+"%":"";
                 hasilRows.push({label:"TOTAL",value:formatTotalBoxJoFg(jo)+" = "+formatNum(jo.totalPcs)+" PCS"+totalSuffix,bold:true});
-                wa+=formatWhatsAppQtyRows(hasilRows)+"\n\n";
+                wa+=formatWhatsAppQtyRows(hasilRows,{plainText:true})+(multipleProducts&&jobIndex===jobs.length-1&&it.gapNote?"\n":"\n\n");
               });
-              if(!multipleProducts)wa+="*"+String.fromCharCode(96)+"TOTAL FG : "+formatNum(it.totalPcs)+" PCS | "+pct.toFixed(2)+"%"+String.fromCharCode(96)+"*\n";
-              if(it.gapNote)wa+="*NOTE : "+it.gapNote+"*\n";
+              if(!multipleProducts)wa+="*TOTAL FG : "+formatNum(it.totalPcs)+" PCS | "+pct.toFixed(2)+"%*\n";
+              if(it.gapNote)wa+="*NOTE : "+it.gapNote+"*\n"+(multipleProducts?"\n":"");
             }else{
               const jo=jobs[0];
               const recehA=jo.recehABoxes||[];
@@ -7078,13 +7078,13 @@
               if(!jo.lineSplit?.enabled&&recehB.length)rows.push({label:"RECEH B",value:recehB.length+" BOX ("+recehB.map(formatNum).join(" + ")+") = "+formatNum(jo.pcsRecehB)+" PCS"});
               rows.push({label:"TOTAL",value:totalBoxLabel+" = "+formatNum(jo.totalPcs)+" PCS | "+pct.toFixed(2)+"%",bold:true});
               if(it.gapNote)rows.push({label:"NOTE",value:it.gapNote,bold:true,noCode:true});
-              wa+=formatWhatsAppQtyRows(rows)+"\n";
+              wa+=formatWhatsAppQtyRows(rows,{plainText:true})+"\n";
             }
           }
         });
         if(multipleProducts){
           const pct=group.totalTarget>0?(group.totalPcs/group.totalTarget*100):0;
-          wa+="*"+String.fromCharCode(96)+"TOTAL PRODUKSI KEPALA LINE : "+formatNum(group.totalPcs)+" PCS | "+pct.toFixed(2)+"%"+String.fromCharCode(96)+"*\n\n";
+          wa+="*TOTAL PRODUKSI "+String(group.leader||"KEPALA LINE").trim().toUpperCase()+" : "+formatNum(group.totalPcs)+" PCS | "+pct.toFixed(2)+"%*\n\n";
         }else wa+="\n";
       });
 
@@ -7815,28 +7815,29 @@
      * 8. RENDER REKAP WIP & GENERATE LAPORAN WA
      ********************************************************************/
     function formatWhatsAppQtyRows(rows, options = {}) {
+      const plainText=options.plainText===true;
       const cleanRows = (Array.isArray(rows) ? rows : []).filter(row => row && String(row.label ?? "").trim());
       if (!cleanRows.length) return "";
       const maxAlignedLabel = Math.max(0, ...cleanRows
         .map(row => String(row.label).trim().length)
         .filter(length => length <= 26));
       const width = Math.min(26, maxAlignedLabel);
-      // Samakan posisi tanda "=" agar angka hasil di setiap baris berada pada kolom yang sama.
+      // Mode normal tetap menggunakan backtick untuk mempertahankan alignment modul lain.
+      // Mode plainText dipakai laporan FG agar mudah dibaca tanpa format kode WhatsApp.
       const valuePrefixes = cleanRows.map(row => String(row.value ?? "").trim().split(" = ")[0]);
       const equalsWidth = Math.max(0, ...cleanRows.map((row, i) => String(row.value ?? "").includes(" = ") ? valuePrefixes[i].length : 0));
       return cleanRows.map(row => {
         const label = String(row.label).trim().replace(/[`]/g, "'");
         let value = String(row.value ?? "").trim();
-        if (value.includes(" = ")) {
+        if (!plainText && value.includes(" = ")) {
           const parts = value.split(" = ");
           value = parts[0].padEnd(equalsWidth, " ") + " = " + parts.slice(1).join(" = ");
         }
-        const left = label.length <= width ? label.padEnd(width, " ") : label;
+        const left = plainText ? label : (label.length <= width ? label.padEnd(width, " ") : label);
         const line = left + " : " + value;
-        // Header Lot A/B hanya berupa huruf, tanpa titik dua atau backtick.
         if (row.headerOnly) return label;
-        // Baris NOTE dibuat tebal tanpa pembungkus backtick.
         if (row.noCode) return row.bold ? "*" + line + "*" : line;
+        if (plainText) return (row.bold ? "*" + line + "*" : line)+(row.suffix?" "+String(row.suffix).trim():"");
         const code = "`" + line + "`";
         const formatted=row.bold ? "*" + code + "*" : code;
         return formatted+(row.suffix?" "+String(row.suffix).trim():"");
