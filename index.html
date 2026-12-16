@@ -7082,7 +7082,13 @@
             }
           }
         });
-        wa+="\n";
+        if(groupIndex<groups.length-1){
+          // Normalisasi menjadi tepat satu baris kosong sebelum kepala line berikutnya.
+          // Beberapa jalur output SPA sudah menambahkan newline setelah NOTE/TOTAL.
+          wa=wa.replace(/\n+$/,"\n\n");
+        }else{
+          wa+="\n";
+        }
       });
 
       const includeWip=document.getElementById("mergeWipToggle").checked;
