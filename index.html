@@ -12041,10 +12041,46 @@
           simpanItemMasterProdukFg();
           if(editingMasterProdukFg===null)tutupDialogEditMaster();
         }else if(type==="wip"){
-          get("newCatGroup").value=value("masterEditWipGroup");
-          get("newCatPart").value=value("masterEditWipPart");
-          tambahKatalogManual();
-          if(editingCatalogIndex===null)tutupDialogEditMaster();
+          // Simpan langsung dari field dialog, bukan melalui form Tambah di belakang dialog.
+          const index=Number.isInteger(masterEditDialogIndex)?masterEditDialogIndex:editingCatalogIndex;
+          const group=String(value("masterEditWipGroup")).trim().replace(/\s+/g," ");
+          const part=String(value("masterEditWipPart")).trim().replace(/\s+/g," ");
+          if(!group||!part){
+            alert("Kelompok Produk dan Komponen / Kode Part wajib diisi.");
+            return;
+          }
+          const current=catalog[index];
+          if(!Number.isInteger(index)||index<0||!current){
+            alert("Data Master WIP yang diedit tidak ditemukan. Tutup dialog lalu buka Edit kembali.");
+            return;
+          }
+          const sameAsCurrent=String(current.group||"").trim().toLocaleLowerCase("id-ID")===group.toLocaleLowerCase("id-ID")&&
+            String(current.part||"").trim().toLocaleLowerCase("id-ID")===part.toLocaleLowerCase("id-ID");
+          const duplicateIndex=catalog.findIndex((item,i)=>i!==index&&
+            String(item?.group||"").trim().toLocaleLowerCase("id-ID")===group.toLocaleLowerCase("id-ID")&&
+            String(item?.part||"").trim().toLocaleLowerCase("id-ID")===part.toLocaleLowerCase("id-ID"));
+          if(duplicateIndex!==-1&&!sameAsCurrent){
+            alert("Tidak dapat disimpan karena pasangan produk dan part tersebut sudah terdaftar pada Master WIP.");
+            return;
+          }
+          const previousCatalog=catalog.slice();
+          try{
+            catalog[index]={group,part,keywords:(group+" "+part).toLocaleLowerCase("id-ID")};
+            simpanMasterLokal();
+          }catch(saveError){
+            catalog=previousCatalog;
+            rebuildCatalogSearchIndex();
+            throw saveError;
+          }
+          editingCatalogIndex=null;
+          const addGroup=get("newCatGroup"),addPart=get("newCatPart");
+          if(addGroup)addGroup.value="";
+          if(addPart)addPart.value="";
+          const addButton=document.querySelector("#masterModal .form-row-responsive .btn-primary");
+          if(addButton)addButton.textContent="+ Tambah ke Master";
+          void simpanMasterKeFirebase();
+          tutupDialogEditMaster();
+          alert("Perubahan Master WIP tersimpan di perangkat. Periksa status Cloud untuk memastikan sinkronisasi berhasil.");
         }else if(type==="leader"){
           get("masterLeaderInput").value=value("masterEditLeaderName");
           simpanItemMasterLeader();
@@ -12062,6 +12098,8 @@
           await pilihPemetaanMasterErp(masterEditDialogIndex,selected);
           tutupDialogEditMaster();
         }
+      }catch(error){
+        alert("Gagal menyimpan perubahan Master: "+(error?.message||"Kesalahan tidak diketahui."));
       }finally{
         if(button&&document.getElementById("masterEditDialog")?.style.display!=="none")button.disabled=false;
       }
